@@ -132,6 +132,7 @@ class IndependentCtpLifecycle(CtpSharedAccountLifecycle):
         runtime = getattr(self.driver, 'algo_runtime', None)
         expected = runtime.snapshot_state() if runtime is not None else None
         if previous == expected or (previous is not None and expected is not None
+                                    and previous.get('version') == expected['version']
                                     and previous.get('config') == expected['config']):
             return payload
         if (previous and (previous.get('tasks') or previous.get('stops'))

@@ -97,7 +97,7 @@ class NTAlgoCtpDriver(IndependentCtpDriver):
         planner = service.client.planner.planner
         tick = planner._tick_size
         tick = tick[order.instrument_id] if isinstance(tick, dict) else tick
-        raw = order.price + tick * step_ticks * (1 if order.side is OrderSide.BUY else -1)
+        raw = reference.price + tick * step_ticks * (1 if order.side is OrderSide.BUY else -1)
         rounding = ROUND_CEILING if order.side is OrderSide.BUY else ROUND_FLOOR
         price = (raw / tick).to_integral_value(rounding=rounding) * tick
         if not price.is_finite() or price <= 0:
@@ -106,8 +106,11 @@ class NTAlgoCtpDriver(IndependentCtpDriver):
             or service._sources[order.strategy_id].get('metadata', {}).get('market_health_mode') == 'REDUCE_ONLY'
             or order.metadata.get('market_health_mode') == 'REDUCE_ONLY')
         return replace(order, price=price, metadata={**order.metadata,
-            "execution_pricing": dict(source="previous_order", reference_price=str(order.price),
-                                      offset_ticks=step_ticks, tick_size=str(tick)),
+            "execution_pricing": dict(source=("ask" if order.side is OrderSide.BUY else "bid")
+                                      if service.prices.uses_tick_quotes(order.instrument_id) else "bar_close",
+                                      reference_price=str(reference.price), offset_ticks=step_ticks,
+                                      tick_size=str(tick), reference_ts_ns=reference.ts_event,
+                                      reference_read_ns=reference.ts_read_ns),
             "actual_send_ts_ns": service.clock_ns(),
             "market_health_mode": "REDUCE_ONLY" if reducing else "NORMAL"})
 

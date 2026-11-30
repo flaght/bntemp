@@ -248,6 +248,207 @@ class EntryRearmTests(unittest.TestCase):
         self.assertIn('"before": "3"', str(caught.exception))
         self.assertIn('"after": "2"', str(caught.exception))
 
+    def missed_z01(self):
+        # 使用z01自己的参数，检查点中的交易日/身份与11月27日部署一致。
+        z01_config = json.loads((app.DEMO.parent/'z01_08_option_vega/config/vega_live.json').read_text())
+        values = self.fixtures()
+        def convert(value):
+            if isinstance(value, dict):
+                return {convert(key): convert(item) for key, item in value.items()}
+            if isinstance(value, list):
+                return [convert(item) for item in value]
+            if isinstance(value, str):
+                return value.replace(SID, 'option-vega-z01').replace('20261126', '20261127').replace(
+                    '2026-11-26', '2026-11-27')
+            return value
+        account, signal, _ = convert(list(values))
+        sid = 'option-vega-z01'
+        account['component_states']['session_identity']['identity']['strategies'][sid]['reference']['config'].update(
+            option_slot=z01_config['option_slot'])
+        signal['identity']['reference']['config']['option_slot'] = z01_config['option_slot']
+        signal['signal']['sent_days'].remove('2026-11-27')
+        shared = account['component_states']['shared_account']
+        account['component_states']['ctp_order_owners']['records'] = {}
+        account['orders']['client'] = []
+        journal = shared['shared']['event_journal']
+        journal['events'][sid] = journal['events'][sid][-1:]
+        journal['events'][sid][0]['sequence'] = 1
+        journal['ack'][sid] = signal['cursor'] = 1
+        shared['sources'][sid]['metadata']['checkpoint_alignment']['signal'] = deepcopy(signal['signal'])
+        shared['shared']['bootstrap_signals'][sid] = deepcopy(signal['signal'])
+        return account, signal, z01_config
+
+    def missed_prepare(self, case, **kwargs):
+        return app.prepare_rearm(*case, strategy_id='option-vega-z01', trading_day='2026-11-27',
+            option_slot='14:30', now=kwargs.pop('now', NOW.replace(day=27, hour=14, minute=5)),
+            allow_missed_entry=kwargs.pop('allow_missed_entry', True), **kwargs)
+
+    def test_z01_missed_slot_changes_only_its_slot_and_preserves_business_state(self):
+        case = self.missed_z01()
+        account, signal, config = deepcopy(case)
+        updated, revised, parameters, evidence = self.missed_prepare(case)
+        self.assertEqual(case, (account, signal, config))
+        self.assertEqual(evidence['operation'], 'reschedule_missed_entry')
+        self.assertFalse(evidence['previously_selected'])
+        self.assertEqual(evidence['previous_order_count'], 0)
+        self.assertEqual(evidence['target_adjustments'], {})
+        self.assertEqual(revised['signal'], signal['signal'])
+        self.assertEqual(revised['cursor'], signal['cursor'])
+        self.assertEqual(revised['revision'], signal['revision'])
+        for key in ('positions', 'orders', 'ctp_drivers', 'portfolio', 'order_budget'):
+            self.assertEqual(updated[key], account[key])
+        self.assertEqual(updated['component_states']['shared_account'], account['component_states']['shared_account'])
+        self.assertEqual(parameters, {**config, 'option_slot': '14:30'})
+
+    def test_missed_entry_requires_flag_no_option_orders_and_still_blocks_unsafe_states(self):
+        with self.assertRaisesRegex(ValueError, 'allow-missed-entry'):
+            self.missed_prepare(self.missed_z01(), allow_missed_entry=False)
+        for field in ('frozen', 'tasks', 'pending', 'execution_stop', 'cursor', 'option_order', 'option_fill', 'target'):
+            case = self.missed_z01()
+            account, signal, _ = case
+            c = account['component_states']
+            shared = c['shared_account']
+            if field == 'frozen': c['strategy_buckets']['frozen']['O'] = {}
+            if field == 'tasks': c['nt_algo']['tasks']['T'] = {}
+            if field == 'pending': shared['pending'] = True
+            if field == 'execution_stop': shared['shared']['execution_stop'] = {'reason': 'market_data_unavailable'}
+            if field == 'cursor': signal['cursor'] = 0
+            if field == 'option_order':
+                c['ctp_order_owners']['records']['O'] = dict(strategy_id='option-vega-z01', day='20261127',
+                    instrument_id='MO2612-C-5800.CFFEX', terminal=True, trades=[], client_order_id='O')
+            if field == 'option_fill':
+                event = shared['shared']['event_journal']['events']['option-vega-z01'][0]['event']
+                event.update(ts_event=int(NOW.replace(day=27).timestamp())*10**9,
+                    identity={'instrument_id': 'MO2612-C-5800.CFFEX', 'client_order_id': 'O'})
+            if field == 'target': signal['signal']['option_goals']['MO2612-C-5800'] = '-9'
+            original = deepcopy(case)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.missed_prepare(case)
+            self.assertEqual(case, original)
+
+    def check_option_entry_preserves_completed_im_hedge_fills(self, selected):
+        case = self.missed_z01()
+        account, signal, _ = case
+        sid = 'option-vega-z01'
+        if selected:
+            signal['signal']['sent_days'].append('2026-11-27')
+            shared = account['component_states']['shared_account']
+            shared['sources'][sid]['metadata']['checkpoint_alignment']['signal'] = deepcopy(signal['signal'])
+            shared['shared']['bootstrap_signals'][sid] = deepcopy(signal['signal'])
+        c = account['component_states']
+        c['ctp_order_owners']['records']['H'] = dict(strategy_id=sid, day='20261127',
+            instrument_id='IM2612.CFFEX', terminal=True, trades=[['20261127', 'CFFEX', 'HT']], client_order_id='H')
+        account['orders']['client'].append(dict(client_order_id='H', instrument_id='IM2612.CFFEX',
+            status='FILLED', filled_quantity='1'))
+        journal = c['shared_account']['shared']['event_journal']
+        journal['events'][sid].append(dict(type='FillEvent', sequence=2, event=dict(
+            ts_event=int(NOW.replace(day=27).timestamp())*10**9,
+            identity={'client_order_id': 'H', 'instrument_id': 'IM2612.CFFEX'}, quantity='1')))
+        journal['ack'][sid] = signal['cursor'] = 2
+        original = deepcopy(case)
+        updated, revised, _, evidence = self.missed_prepare(case)
+        self.assertEqual(evidence['fills_today'], 1)
+        self.assertEqual(evidence['previous_order_count'], 1)
+        expected_signal = {**signal['signal'], 'sent_days': [day for day in signal['signal']['sent_days']
+                                                           if day != '2026-11-27']}
+        self.assertEqual(revised['signal'], expected_signal)
+        self.assertEqual(evidence['previously_selected'], selected)
+        self.assertEqual(revised['cursor'], signal['cursor'])
+        self.assertEqual(revised['revision'], signal['revision'])
+        self.assertEqual(updated['orders'], account['orders'])
+        self.assertEqual(updated['positions'], account['positions'])
+        self.assertEqual(updated['order_budget'], account['order_budget'])
+        self.assertEqual(updated['component_states']['ctp_order_owners'], account['component_states']['ctp_order_owners'])
+        self.assertEqual(updated['component_states']['shared_account']['shared']['event_journal'],
+            account['component_states']['shared_account']['shared']['event_journal'])
+        self.assertEqual(updated['component_states']['shared_account']['shared']['bootstrap_signals'][sid], revised['signal'])
+        self.assertEqual(updated['component_states']['shared_account']['sources'][sid]['metadata']['checkpoint_alignment']['signal'], revised['signal'])
+        self.assertEqual(case, original)
+
+    def test_missed_option_entry_preserves_completed_im_hedge_fills(self):
+        self.check_option_entry_preserves_completed_im_hedge_fills(False)
+
+    def test_already_selected_without_option_order_preserves_today_im_fill_and_rearms(self):
+        self.check_option_entry_preserves_completed_im_hedge_fills(True)
+
+    def test_already_selected_with_missed_flag_still_rejects_unsafe_option_orders_or_fills(self):
+        for field in ('option_trade', 'option_fill', 'unrouted_im', 'fake_im_symbol', 'pending_im', 'goal'):
+            case = self.missed_z01()
+            account, signal, _ = case
+            signal['signal']['sent_days'].append('2026-11-27')
+            components = account['component_states']
+            if field == 'option_trade':
+                components['ctp_order_owners']['records']['O'] = dict(strategy_id='option-vega-z01', day='20261127',
+                    instrument_id='MO2612-C-5800.CFFEX', terminal=True, trades=[['20261127', 'CFFEX', 'T']], client_order_id='O')
+            if field in ('option_fill', 'unrouted_im', 'fake_im_symbol'):
+                instrument = {'option_fill': 'MO2612-C-5800.CFFEX', 'unrouted_im': 'IM2703.CFFEX',
+                    'fake_im_symbol': 'IM2612-C-5800.CFFEX'}[field]
+                event = components['shared_account']['shared']['event_journal']['events']['option-vega-z01'][0]['event']
+                event.update(ts_event=int(NOW.replace(day=27).timestamp())*10**9,
+                    identity={'instrument_id': instrument, 'client_order_id': 'T'})
+            if field == 'pending_im':
+                account['orders']['client'].append(dict(client_order_id='H', status='ACCEPTED', filled_quantity='0'))
+            if field == 'goal': signal['signal']['option_goals']['MO2612-C-5800'] = '-9'
+            original = deepcopy(case)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.missed_prepare(case)
+            self.assertEqual(case, original)
+
+    def test_completed_im_fill_and_terminal_zero_fill_option_can_rearm_together(self):
+        case = self.missed_z01()
+        account, signal, _ = case
+        sid = 'option-vega-z01'
+        signal['signal']['sent_days'].append('2026-11-27')
+        records = account['component_states']['ctp_order_owners']['records']
+        records['H'] = dict(strategy_id=sid, day='20261127', instrument_id='IM2612.CFFEX',
+            terminal=True, trades=[['20261127', 'CFFEX', 'HT']], client_order_id='H')
+        records['O'] = dict(strategy_id=sid, day='20261127', instrument_id='MO2612-C-5800.CFFEX',
+            terminal=True, trades=[], client_order_id='O')
+        account['orders']['client'].extend([
+            dict(client_order_id='H', instrument_id='IM2612.CFFEX', status='FILLED', filled_quantity='1'),
+            dict(client_order_id='O', instrument_id='MO2612-C-5800.CFFEX', status='CANCELED', filled_quantity='0')])
+        journal = account['component_states']['shared_account']['shared']['event_journal']
+        journal['events'][sid].append(dict(type='FillEvent', sequence=2, event=dict(
+            ts_event=int(NOW.replace(day=27).timestamp())*10**9,
+            identity={'client_order_id': 'H', 'instrument_id': 'IM2612.CFFEX'}, quantity='1')))
+        journal['ack'][sid] = signal['cursor'] = 2
+        original = deepcopy(case)
+        updated, revised, _, evidence = self.missed_prepare(case)
+        self.assertTrue(evidence['previously_selected'])
+        self.assertEqual(evidence['previous_order_count'], 2)
+        self.assertEqual(evidence['fills_today'], 1)
+        self.assertEqual(updated['positions'], account['positions'])
+        self.assertEqual(updated['orders'], account['orders'])
+        self.assertNotIn('2026-11-27', revised['signal']['sent_days'])
+        self.assertEqual(case, original)
+
+    def test_z01_missed_slot_apply_uses_explicit_paths_without_touching_original_08(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            paths = [root/'z01_state.json', root/'z01_signal.json', root/'z01_vega_live.json']
+            case = self.missed_z01()
+            for path, payload in zip(paths[:2], case[:2]):
+                JsonStateStore(path).save(payload, expected_generation=0)
+            paths[2].write_text(json.dumps(case[2]))
+            untouched = root/'original08.json'
+            untouched.write_bytes(b'original08 unchanged')
+            args = dict(account_state_file=paths[0], signal_file=paths[1], strategy_config=paths[2],
+                strategy_id='option-vega-z01', trading_day='2026-11-27', option_slot='14:30',
+                now=NOW.replace(day=27, hour=14, minute=5), allow_missed_entry=True)
+            before = [path.read_bytes() for path in paths]
+            self.assertEqual(app.rearm(**args)['status'], 'checked')
+            self.assertEqual([path.read_bytes() for path in paths], before)
+            result = app.rearm(**args, apply=True)
+            self.assertEqual(result['status'], 'applied')
+            self.assertEqual([Path(path).read_bytes() for path in result['backups']], before)
+            self.assertEqual(untouched.read_bytes(), b'original08 unchanged')
+            updated, revised = [JsonStateStore(path).load().payload for path in paths[:2]]
+            self.assertEqual(revised['identity']['reference']['config']['option_slot'], '14:30')
+            self.assertEqual(updated['positions'], case[0]['positions'])
+            self.assertEqual(revised['signal'], case[1]['signal'])
+            with self.assertRaisesRegex(ValueError, '今天已执行'):
+                app.rearm(**args, apply=True)
+
     def test_future_time_and_current_day_are_required(self):
         for kwargs in ({'now': NOW.replace(hour=14)}, {'now': NOW.replace(day=25)},
                        {'option_slot': '9:58'}, {'option_slot': '25:00'}, {'option_slot': '14:55'}):

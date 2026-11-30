@@ -57,7 +57,8 @@ class CtpLimitPlanner:
             if self._prices.uses_tick_quotes(order.instrument_id):
                 source = "ask" if order.side is OrderSide.BUY else "bid"
             pricing = dict(source=source, reference_price=str(reference.price),
-                           offset_ticks=self._offset_ticks, tick_size=str(tick))
+                           offset_ticks=self._offset_ticks, tick_size=str(tick),
+                           reference_ts_ns=reference.ts_event, reference_read_ns=reference.ts_read_ns)
             result.append(replace(order, order_type=OrderType.LIMIT, price=price,
                 metadata={**order.metadata, "execution_pricing": pricing}))
         return tuple(result)

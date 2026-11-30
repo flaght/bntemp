@@ -71,6 +71,7 @@
 
 | 文档 | 用途和状态 |
 | --- | --- |
+| [期权Vega策略核心与IM涨停处理方案](strategies/OPTION_VEGA_LIMIT_MARKET_POLICY_2026-11-27.md) | 2026-11-27案例、组合风险原则及待定规则；方案讨论，尚未实施 |
 | [STRATEGY_EXAMPLES_FRAMEWORK_ANALYSIS](strategies/STRATEGY_EXAMPLES_FRAMEWORK_ANALYSIS.md) | 早期 example 系列到统一框架的能力映射与迁移规划；旧“当前缺口”须结合新台账阅读 |
 | [DEMOS_INPUT_RUNTIME_DESIGN](strategies/DEMOS_INPUT_RUNTIME_DESIGN_2026-10-04.md) | 公共输入与运行层两阶段设计，含工作包、契约和验收矩阵 |
 | [DEMOS_INPUT_STAGE1_IMPLEMENTATION](strategies/DEMOS_INPUT_STAGE1_IMPLEMENTATION_2026-10-04.md) | 第一阶段实现、命名及目录迁移记录，后续补充了远程回归和单策略结果；各版本单独验收 |

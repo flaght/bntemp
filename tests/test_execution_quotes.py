@@ -54,7 +54,7 @@ class ExecutionQuoteTests(unittest.TestCase):
         with self.assertLogs('NTAlgoExecution', level='INFO') as captured:
             self.submit(port, target)
             for _ in range(2):
-                # 新Tick和Bar大幅变化也不重置步进基准，日志须保留实际定价依据。
+                # 每次重报跟随新Tick；不累计上次委托的偏移。
                 self.now += 1_000_000_000
                 self.quote(service, bid=3100, ask=3102, last=3101)
                 self.tick(service, runtime)
@@ -68,36 +68,72 @@ class ExecutionQuoteTests(unittest.TestCase):
                       f'tick_size=1 order_price={expected[0]}', attempts[0])
         for index in (1, 2):
             self.assertIn(f'attempt={index + 1}', attempts[index])
-            self.assertIn(f'price_source=previous_order reference_price={expected[index - 1]} '
+            self.assertIn(f'price_source={source} reference_price={3102 if source == "ask" else 3100} '
                           f'offset_ticks=1 tick_size=1 order_price={expected[index]}', attempts[index])
         self.assertIn(f'strategy={port.strategy_id} instrument={self.instrument}', captured.output[-1])
         self.assertIn(f'initial_price_source={source} initial_reference_price={reference} '
                       f'last_order_price={expected[-1]}', captured.output[-1])
 
-    def test_buy_starts_at_ask_plus_one_and_steps_from_actual_previous_price(self):
-        self.check_three_prices(1, [3003, 3004, 3005], 'ask', 3002)
+    def test_buy_retries_use_latest_ask_plus_one(self):
+        self.check_three_prices(1, [3003, 3103, 3103], 'ask', 3002)
 
-    def test_sell_starts_at_bid_minus_one_and_steps_from_actual_previous_price(self):
-        self.check_three_prices(-1, [2997, 2996, 2995], 'bid', 2998)
+    def test_sell_retries_use_latest_bid_minus_one(self):
+        self.check_three_prices(-1, [2997, 3099, 3099], 'bid', 2998)
 
     def test_first_buy_can_use_ask_without_offset_and_retries_still_add_one_tick(self):
-        self.check_three_prices(1, [3002, 3003, 3004], 'ask', 3002, initial_offset_ticks=0)
+        self.check_three_prices(1, [3002, 3103, 3103], 'ask', 3002, initial_offset_ticks=0)
 
     def test_first_sell_can_use_bid_without_offset_and_retries_still_subtract_one_tick(self):
-        self.check_three_prices(-1, [2998, 2997, 2996], 'bid', 2998, initial_offset_ticks=0)
+        self.check_three_prices(-1, [2998, 3099, 3099], 'bid', 2998, initial_offset_ticks=0)
 
-    def test_omitted_initial_offset_keeps_account_pricing_and_old_checkpoint_config(self):
+    def test_explicit_none_initial_offset_keeps_account_pricing_and_checkpoint_config(self):
         _, _, broker, (port, _), runtime = self.make_account(scoped=True, limit_offset_ticks=1)
         self.submit(port, 1)
         self.assertEqual(broker.sent[-1]['LimitPrice'], 3001)
         self.assertNotIn('initial_offset_ticks', runtime.snapshot_state()['config'])
 
-    def test_zero_retry_step_keeps_last_order_price(self):
+    def test_zero_retry_offset_uses_latest_reference_without_extra_tick(self):
         _, service, broker, (port, _), runtime = self.make_account(retry_step_ticks=0)
         self.submit(port, 1)
         self.tick(service, runtime, price=3100)
         service.poll()
-        self.assertEqual([row['LimitPrice'] for row in broker.sent], [3000, 3000])
+        self.assertEqual([row['LimitPrice'] for row in broker.sent], [3000, 3100])
+
+    def test_falling_bid_reprices_each_attempt_then_waits_for_fresh_tick_after_cooldown(self):
+        account, service, broker, (port, _), runtime = self.make_account(
+            initial_offset_ticks=0, cooldown_seconds=60)
+        service.client.planner.planner._tick_size = {self.instrument: D('.2')}
+        service.prices.enable_tick_quotes((self.instrument,), max_age_ns=10_000_000_000)
+        self.quote(service, bid='136.4', ask='136.6', last='136.6')
+        self.submit(port, -2)
+        key = next(iter(runtime._tasks))
+        for bid, ask in (('135.8', '136.6'), ('134.4', '135.6')):
+            self.now += 10_000_000_000
+            self.quote(service, bid=bid, ask=ask, last=bid)
+            runtime._host.advance(self.now)
+            service.poll()
+            service.poll()
+        self.assertEqual([row['LimitPrice'] for row in broker.sent], [136.4, 135.6, 134.2])
+        self.tick(service, runtime)
+        self.assertIsNotNone(runtime._tasks[key]['cooldown_until_ns'])
+        self.assertEqual(service.position_manager.working_quantity(service.client_id, self.instrument), 0)
+        self.tick(service, runtime, seconds=59)
+        self.assertEqual(len(broker.sent), 3)
+        self.tick(service, runtime, seconds=1)  # 冷却到期，旧Tick过期，不能盲目重报。
+        self.assertEqual(len(broker.sent), 3)
+        self.assertEqual(runtime._tasks[key]['attempts'], 3)
+        self.quote(service, bid='134.8', ask='135.0', last='134.8')
+        with self.assertLogs('NTAlgoExecution', level='INFO') as captured:
+            service.poll()
+        self.assertEqual(broker.sent[-1]['LimitPrice'], 134.6)
+        self.assertEqual(runtime._tasks[key]['attempts'], 4)
+        self.assertIn('round=2 round_attempt=1', captured.output[0])
+        self.assertIn(f'reference_ts_ns={self.now} reference_read_ns={self.now}', captured.output[0])
+        self.assertEqual(account.driver.order_budget['submitted'], 4)
+        broker.fill(broker.sent[-1]['OrderRef'])
+        self.assertFalse(runtime.snapshot_state()['tasks'])
+        self.assertEqual(service.position_manager.position('one', 'main'), -2)
+        account._validate_account()
 
     def test_tick_updated_during_planning_is_not_future_relative_to_actual_risk_read(self):
         _, service, broker, (port, _), _ = self.make_account()
@@ -185,7 +221,7 @@ class ExecutionQuoteTests(unittest.TestCase):
         for _ in range(2):
             self.tick(service, runtime)
             service.poll()
-        self.assertEqual([row['LimitPrice'] for row in broker.sent], [118.6, 118.8, 119])
+        self.assertEqual([row['LimitPrice'] for row in broker.sent], [118.6, 118.6, 118.6])
 
     def test_legacy_empty_algo_state_migrates_without_changing_positions_or_count(self):
         account, _, broker, (port, _), runtime = self.make_account()
@@ -195,6 +231,8 @@ class ExecutionQuoteTests(unittest.TestCase):
         payload = json.loads(account.manager.repository.path.read_text())['payload']
         before = deepcopy(payload)
         payload['component_states']['nt_algo']['config'].pop('retry_step_ticks')
+        payload['component_states']['nt_algo']['config'].pop('cooldown_seconds')
+        payload['component_states']['nt_algo']['version'] = 1
         result = account._adapt_algorithm_checkpoint(payload)
         self.assertEqual(result['component_states']['nt_algo'], runtime.snapshot_state())
         self.assertEqual(result['positions'], before['positions'])
@@ -267,7 +305,7 @@ class ExecutionQuoteTests(unittest.TestCase):
         service.poll()
         broker.fill(broker.sent[-1]['OrderRef'], 1)
         task_id = next(iter(runtime._tasks))
-        self.assertEqual(D(runtime._tasks[task_id]['last_price']), 3001)
+        self.assertEqual(D(runtime._tasks[task_id]['last_price']), 3008)
         account.driver.stop()
         account2, service2, broker2, ports2, runtime2 = self.make_account(path, start=False,
             scoped=True, limit_offset_ticks=1, initial_offset_ticks=0)
@@ -283,12 +321,12 @@ class ExecutionQuoteTests(unittest.TestCase):
             self.tick(service2, runtime2)
             service2.poll()
             broker2.fill(broker2.sent[-1]['OrderRef'])
-        self.assertEqual(broker2.sent[-1]['LimitPrice'], 3002)
+        self.assertEqual(broker2.sent[-1]['LimitPrice'], 3008)
         self.assertEqual(broker2.sent[-1]['VolumeTotalOriginal'], 1)
-        self.assertIn('price_source=previous_order reference_price=3001 offset_ticks=1 '
-                      'tick_size=1 order_price=3002', captured.output[0])
+        self.assertIn('price_source=bar_close reference_price=3007 offset_ticks=1 '
+                      'tick_size=1 order_price=3008', captured.output[0])
         self.assertIn('initial_price_source=bar_close initial_reference_price=3000 '
-                      'last_order_price=3002', captured.output[-1])
+                      'last_order_price=3008', captured.output[-1])
 
     def test_no_tick_table_does_not_implicitly_use_ctp_quotes(self):
         from demos.direct_ctp import configure_execution_quotes
@@ -494,6 +532,18 @@ class ExecutionQuoteConfigTests(unittest.TestCase):
         for step in (-1, 2, .1, True):
             with self.subTest(step=step), self.assertRaises(ValueError):
                 NTAlgoConfig(retry_step_ticks=step)
+
+    def test_cooldown_is_positive_and_cannot_be_set_for_plain_ctp(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        from bomber.framework.trader.execution.nt_algo import NTAlgoConfig
+        for value in (0, -1, True, float('nan'), float('inf')):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                NTAlgoConfig(cooldown_seconds=value)
+        for args in (['--algo-cooldown-seconds', '60'],
+                     ['--execution-driver', 'nt_algo_ctp', '--algo-cooldown-seconds', '0']):
+            with self.subTest(args=args), redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                self.check_direct(args)
 
     def test_initial_offset_validates_before_connection_and_requires_algo_driver(self):
         from contextlib import redirect_stderr

@@ -23,19 +23,23 @@ class NTAlgoConfig:
     wait_seconds: float = 10
     max_attempts: int = 3
     retry_step_ticks: int = 1
-    initial_offset_ticks: int | None = None  # 省略时沿用原订单规划器的账户配置。
+    initial_offset_ticks: int | None = 0  # 显式None保留代码装配沿用账户配置的兼容入口。
+    cooldown_seconds: float = 180
 
     def __post_init__(self):
         if (isinstance(self.wait_seconds, bool) or not isinstance(self.wait_seconds, (int, float))
                 or not isfinite(self.wait_seconds) or self.wait_seconds <= 0):
             raise ValueError("NT算法等待秒数须为有限正数")
         if type(self.max_attempts) is not int or not 1 <= self.max_attempts <= 1000:
-            raise ValueError("NT算法max_attempts须为1至1000整数，包含首次报单")
+            raise ValueError("NT算法max_attempts须为每轮1至1000次报单，包含本轮首单")
         if type(self.retry_step_ticks) is not int or self.retry_step_ticks not in (0, 1):
             raise ValueError("NT算法retry_step_ticks须为0或1")
         if self.initial_offset_ticks is not None and (
                 type(self.initial_offset_ticks) is not int or self.initial_offset_ticks not in (0, 1)):
             raise ValueError("NT算法initial_offset_ticks须为0或1")
+        if (isinstance(self.cooldown_seconds, bool) or not isinstance(self.cooldown_seconds, (int, float))
+                or not isfinite(self.cooldown_seconds) or self.cooldown_seconds <= 0):
+            raise ValueError("NT算法冷却秒数须为有限正数")
 
 
 def encode_order(order):
@@ -171,7 +175,8 @@ class NTAlgoRuntime:
             self.start()
             task_id = "NTALG-" + uuid4().hex
             self._tasks[task_id] = dict(order=encode_order(order), filled="0", attempts=0,
-                active=None, submitted_ns=None, cancel_requested=False, stopped=False, seen=[])
+                active=None, submitted_ns=None, cancel_requested=False, stopped=False, seen=[],
+                cooldown_until_ns=None)
             try:
                 self._host.primary(task_id, order)
             except Exception:
@@ -193,6 +198,7 @@ class NTAlgoRuntime:
                 raise RuntimeError("NT任务已停止或仍有活动委托，拒绝重报")
             child_id = self._host.child(task_id, order)
             task["attempts"] += 1
+            task["cooldown_until_ns"] = None
             task["cancel_requested"] = False
             task["cancel_sent"] = False
             metadata = {**order.metadata, TASK_KEY: task_id, "nt_algo_child_id": child_id,
@@ -224,11 +230,15 @@ class NTAlgoRuntime:
             pricing = order.metadata.get("execution_pricing", {})
             log.info("NT算法报单准备: algorithm=%s task=%s attempt=%s strategy=%s instrument=%s "
                      "side=%s price_source=%s reference_price=%s offset_ticks=%s tick_size=%s "
-                     "order_price=%s quantity=%s client_order_id=%s",
+                     "order_price=%s quantity=%s client_order_id=%s round=%s round_attempt=%s "
+                     "reference_ts_ns=%s reference_read_ns=%s",
                      self.algorithm_name, task_id, task["attempts"], order.strategy_id,
                      order.instrument_id, order.side.value, pricing.get("source", "unknown"),
                      pricing.get("reference_price", "unknown"), pricing.get("offset_ticks", "unknown"),
-                     pricing.get("tick_size", "unknown"), order.price, order.quantity, identity)
+                     pricing.get("tick_size", "unknown"), order.price, order.quantity, identity,
+                     (task["attempts"] - 1) // self.config.max_attempts + 1,
+                     (task["attempts"] - 1) % self.config.max_attempts + 1,
+                     pricing.get("reference_ts_ns", "unknown"), pricing.get("reference_read_ns", "unknown"))
 
     def unsent(self, identity):
         with self._lock:
@@ -261,11 +271,11 @@ class NTAlgoRuntime:
                     reason = task.get('stop_reason', 'strategy_cancel')
                 elif not task.get('cancel_sent', False):
                     reason = 'external_cancel'
-                elif task['attempts'] >= self.config.max_attempts:
-                    reason = 'attempt_limit'
                 elif (task['order']['metadata'].get('actual_send_deadline_ns') is not None
-                        and self.clock_ns() > task['order']['metadata']['actual_send_deadline_ns']):
+                        and self.clock_ns() >= task['order']['metadata']['actual_send_deadline_ns']):
                     reason = 'deadline'
+                elif task['attempts'] % self.config.max_attempts == 0:
+                    reason = 'cooldown'
                 else:
                     reason = 'retry'
                 metadata[CANCEL_REASON_KEY] = reason
@@ -295,14 +305,25 @@ class NTAlgoRuntime:
                 task["active"] = None
                 self._host.cancel_alarm(key) if self._host is not None else None
                 if (task["stopped"] or report.report_type is not ExecutionReportType.CANCELED
-                        or task["attempts"] >= self.config.max_attempts
                         or Decimal(task["filled"]) == Decimal(task["order"]["quantity"])):
-                    reason = (task.get("stop_reason", "strategy_cancel") if task["stopped"] else
-                              "attempt_limit" if report.report_type is ExecutionReportType.CANCELED
-                              and task["attempts"] >= self.config.max_attempts else report.report_type.value)
+                    reason = task.get("stop_reason", "strategy_cancel") if task["stopped"] else report.report_type.value
                     self._finish(key, reason, finished_ns=report.ts_event)
                 elif task.get("cancel_sent", False):
-                    self._commands.append(("submit", key, None))
+                    deadline = task["order"]["metadata"].get("actual_send_deadline_ns")
+                    if deadline is not None and self.clock_ns() >= deadline:
+                        self._finish(key, "deadline", finished_ns=report.ts_event)
+                    elif task['attempts'] % self.config.max_attempts == 0:
+                        task['cooldown_until_ns'] = self.clock_ns() + int(self.config.cooldown_seconds * 1e9)
+                        self._resume(key, task)
+                        log.info('NT算法进入冷却: algorithm=%s task=%s strategy=%s instrument=%s '
+                                 'round=%s attempts=%s filled=%s remaining=%s cooldown_seconds=%s resume_ns=%s',
+                                 self.algorithm_name, key, task['order']['strategy_id'],
+                                 task['order']['instrument_id'], task['attempts'] // self.config.max_attempts,
+                                 task['attempts'], task['filled'],
+                                 Decimal(task['order']['quantity']) - Decimal(task['filled']),
+                                 self.config.cooldown_seconds, task['cooldown_until_ns'])
+                    else:
+                        self._commands.append(("submit", key, None))
                 else:
                     self._finish(key, "external_cancel")
 
@@ -349,14 +370,18 @@ class NTAlgoRuntime:
                 self.adapter.cancel_order(identity, order)
                 continue
             deadline = order.metadata.get("actual_send_deadline_ns")
-            if deadline is not None and self.clock_ns() > deadline:
+            if deadline is not None and self.clock_ns() >= deadline:
                 with self._lock:
                     if key in self._tasks:
                         self._finish(key, "deadline")
                 self.adapter.save()
                 continue
-            candidate = self.adapter.reprice(replace(order, quantity=remaining,
-                price=Decimal(task["last_price"])), step_ticks=self.config.retry_step_ticks)
+            if task.get('cooldown_until_ns') is not None and self.clock_ns() < task['cooldown_until_ns']:
+                with self._lock:
+                    self._resume(key, task)
+                continue
+            candidate = self.adapter.reprice(replace(order, quantity=remaining),
+                step_ticks=self.config.retry_step_ticks)
             if candidate is None or not self.adapter.can_execute(order):
                 with self._lock:
                     if key in self._tasks:
@@ -394,10 +419,11 @@ class NTAlgoRuntime:
     def snapshot_state(self):
         with self._lock:
             config = dict(wait_seconds=self.config.wait_seconds,
-                max_attempts=self.config.max_attempts, retry_step_ticks=self.config.retry_step_ticks)
+                max_attempts=self.config.max_attempts, retry_step_ticks=self.config.retry_step_ticks,
+                cooldown_seconds=self.config.cooldown_seconds)
             if self.config.initial_offset_ticks is not None:
                 config["initial_offset_ticks"] = self.config.initial_offset_ticks
-            return deepcopy(dict(version=1, config=config,
+            return deepcopy(dict(version=2, config=config,
                 tasks=self._tasks, stops=list(self._stops)))
 
     def active_instruments(self):
@@ -408,14 +434,21 @@ class NTAlgoRuntime:
 
     def restore_state(self, state):
         with self._lock:
-            if (state.get("version") != 1 or state.get("config") != self.snapshot_state()["config"]):
+            if (state.get("version") != 2 or state.get("config") != self.snapshot_state()["config"]):
                 raise ValueError("NT算法检查点版本或执行参数不一致")
             tasks = deepcopy(state["tasks"])
             for task in tasks.values():
                 order = decode_order(task["order"])
                 filled = Decimal(task["filled"])
-                if not 0 <= filled <= order.quantity or not 1 <= task["attempts"] <= self.config.max_attempts:
+                if (not filled.is_finite() or not 0 <= filled <= order.quantity
+                        or type(task['attempts']) is not int or task['attempts'] < 1):
                     raise ValueError("NT任务成交数量或报单次数无效")
+                if 'cooldown_until_ns' not in task:
+                    raise ValueError('NT任务缺少冷却状态')
+                until = task['cooldown_until_ns']
+                if (until is not None and (type(until) is not int or until < 0 or task['active'] is not None
+                        or task['stopped'] or task['attempts'] % self.config.max_attempts)):
+                    raise ValueError('NT任务冷却状态无效')
                 if "last_price" not in task:
                     raise ValueError("NT任务缺少上次实际委托价格，须先由旧版本完成恢复和停机")
                 last_price = Decimal(task["last_price"])
@@ -431,7 +464,20 @@ class NTAlgoRuntime:
             task["cancel_requested"] = False  # 活动订单经柜台核验后，原期限可再次触发撤单。
             self._schedule(key, task)
         elif not task["stopped"]:
-            self._commands.append(("submit", key, None))
+            until = task.get('cooldown_until_ns')
+            if until is None:
+                self._commands.append(("submit", key, None))
+            else:
+                deadline = task['order']['metadata'].get('actual_send_deadline_ns')
+                self._host.alarm(key, min(until, deadline) if deadline is not None else until,
+                    lambda: self._wake(key))
+
+    def _wake(self, key):
+        # NT时钟只排队；授权、定价和实际发送仍由原执行线程完成。
+        with self._lock:
+            task = self._tasks.get(key)
+            if task is not None and not task['stopped'] and task['active'] is None:
+                self._commands.append(('submit', key, None))
 
 
 def build_nt_algo_runtime(algorithm="limit_reprice", config=None, **kwargs):

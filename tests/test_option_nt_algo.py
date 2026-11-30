@@ -148,13 +148,14 @@ class OptionNTAlgoTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, '订单CANCELED'):
             port.drain_events()
 
-    def test_attempt_limit_finishes_point_without_stopping_or_clearing_sent_day(self):
+    def test_round_limit_keeps_goal_and_sent_day_while_cooling(self):
         account, service, _, port, runtime, strategy, _, _ = self.setup_strategy(
             max_attempts=1, execution_trading_day='20261013')
         strategy.sent_days.add(date(2026, 10, 13))
         self.tick(service, runtime)
         port.drain_events()
-        self.assertEqual(strategy.option_goals['MO2612-C-6000'], 0)
+        self.assertEqual(strategy.option_goals['MO2612-C-6000'], -8)
+        self.assertIsNotNone(next(iter(runtime._tasks.values()))['cooldown_until_ns'])
         self.assertEqual(strategy.sent_days, {date(2026, 10, 13)})
         self.assertFalse(service._failed)
         self.assertNotIn('one', service._suspended)
@@ -174,11 +175,13 @@ class OptionNTAlgoTests(unittest.TestCase):
         port.drain_events()  # 已入账的4手期权正常产生真实期货对冲。
         broker.fill(broker.sent[-1]['OrderRef'])
         port.drain_events()
+        service.suspend_strategy('one')
+        service.poll_stopping()
         if reason == 'attempt_limit':
-            self.tick(service, runtime)
-        else:
-            service.suspend_strategy('one')
-            service.poll_stopping()
+            # 旧版已结束任务的历史通知仍可消费；新版轮次耗尽不再产生此终态。
+            receive = port._handlers[0]
+            port._handlers[0] = lambda event: receive(replace(event,
+                metadata={**event.metadata, 'nt_algo_cancel_reason': 'attempt_limit'}))
         # 与首个恢复帧一致：以真实归属持仓接续，不继续旧的8手目标。
         strategy.option_goals['MO2612-C-6000'] = D(-4)
         strategy.future_goals['IM2612'] = D(1)
@@ -208,7 +211,7 @@ class OptionNTAlgoTests(unittest.TestCase):
         self.assertEqual(audit['position'], '-4')
         account._validate_account()
 
-    def test_exhausted_option_does_not_cancel_another_active_task(self):
+    def test_cooling_option_does_not_cancel_another_active_task(self):
         account, service, broker, port, runtime, strategy, future, events = self.setup_strategy(
             max_attempts=1, execution_trading_day='20261014')
         strategy.future_goals['IM2612'] = D(1)
@@ -225,13 +228,11 @@ class OptionNTAlgoTests(unittest.TestCase):
         before_cursor = port._journal_cursor
         before_ack = service.event_journal.ack['one']
         before_budget = dict(account.driver.order_budget)
-        with self.assertLogs('OptionExecutionRecovery', level='WARNING') as captured:
-            self.assertEqual(port.drain_events(), 1)
-        self.assertEqual(len(captured.output), 1)
+        self.assertEqual(port.drain_events(), 1)
         canceled = [event for event in events if getattr(getattr(event, 'status', None), 'value', None) == 'CANCELED']
         self.assertEqual([event.metadata['nt_algo_cancel_reason'] for event in canceled],
-                         ['attempt_limit'])
-        self.assertEqual(strategy.option_goals['MO2612-C-6000'], 0)
+                         ['cooldown'])
+        self.assertEqual(strategy.option_goals['MO2612-C-6000'], -8)
         self.assertEqual(strategy.future_goals['IM2612'], 1)
         self.assertEqual(port._journal_cursor, before_cursor + 1)
         self.assertEqual(service.event_journal.ack['one'], before_ack)
@@ -240,7 +241,7 @@ class OptionNTAlgoTests(unittest.TestCase):
         self.assertEqual(len(broker.active), 1)
         broker.fill(broker.sent[-1]['OrderRef'])
         port.drain_events()
-        self.assertFalse(runtime.snapshot_state()['tasks'])
+        self.assertEqual(len(runtime.snapshot_state()['tasks']), 1)  # 仅剩冷却中的期权任务。
         self.assertFalse(service._failed)
         account._validate_account()
 
@@ -259,12 +260,12 @@ class OptionNTAlgoTests(unittest.TestCase):
             port.drain_events()
         self.assertTrue(service._failed)
 
-    def test_attempt_limit_rebases_unfinished_goal_without_claiming_a_fill(self):
+    def test_cooldown_keeps_unfinished_goal_without_claiming_a_fill(self):
         _, service, _, port, runtime, strategy, _, _ = self.setup_strategy(
             max_attempts=1, execution_trading_day='20261014')
         self.tick(service, runtime)
         port.drain_events()
-        self.assertEqual(strategy.option_goals['MO2612-C-6000'], 0)
+        self.assertEqual(strategy.option_goals['MO2612-C-6000'], -8)
         self.assertEqual(strategy.fills_received, 0)
         self.assertFalse(service._failed)
 
@@ -287,13 +288,13 @@ class OptionNTAlgoTests(unittest.TestCase):
         self.assertFalse(service._failed)
         self.assertEqual(strategy.signals[-1]['action'], 'HISTORICAL_ORDER_CANCELED')
 
-    def test_queued_fill_before_exhaustion_callback_hedges_without_reopening_failed_option(self):
+    def test_queued_fill_before_cooldown_callback_hedges_without_duplicating_option_task(self):
         account, service, broker, port, runtime, strategy, future, _ = self.setup_strategy(max_attempts=1)
         broker.fill(broker.sent[-1]['OrderRef'], 4)
         self.tick(service, runtime)  # 先入账成交和耗尽，尚未消费业务回调。
         port.drain_events()
         self.assertEqual([row['InstrumentID'] for row in broker.sent], ['MO2612-C-6000', 'IM2612'])
-        self.assertEqual(strategy.option_goals['MO2612-C-6000'], -4)
+        self.assertEqual(strategy.option_goals['MO2612-C-6000'], -8)
         self.assertEqual(strategy.future_goals['IM2612'], 1)
         self.assertNotIn('one', service._suspended)
         self.assertFalse(service._failed)
@@ -305,7 +306,7 @@ class OptionNTAlgoTests(unittest.TestCase):
         self.assertEqual(len(broker.sent), 2)
         account._validate_account()
 
-    def test_future_attempt_limit_keeps_partial_fill_and_consumes_hedge_point(self):
+    def test_future_cooldown_keeps_partial_fill_and_resumes_remaining_hedge(self):
         account, service, broker, port, runtime, strategy, future, _ = self.setup_strategy(max_attempts=1)
         broker.fill(broker.sent[-1]['OrderRef'])
         port.drain_events()  # 期权-8已成交，实际生成期货+2的对冲任务。
@@ -313,11 +314,10 @@ class OptionNTAlgoTests(unittest.TestCase):
         port.drain_events()
         token = '2026-10-13_10:25'
         strategy.hedge_sent.add(token)
-        strategy._pending_scheduled_hedges['IM2612'] = [(token, self.now)]
         self.tick(service, runtime)
         port.drain_events()
-        self.assertEqual(strategy.future_goals['IM2612'], 1)
-        self.assertFalse(strategy._fill_hedge_targets)
+        self.assertEqual(strategy.future_goals['IM2612'], 2)
+        self.assertFalse(strategy._fill_hedge_targets)  # 缺口已交给算法任务管理。
         self.assertFalse(strategy._pending_scheduled_hedges)
         self.assertIn(token, strategy.hedge_sent)
         strategy._drain_fill_hedges(self.now)
@@ -326,18 +326,20 @@ class OptionNTAlgoTests(unittest.TestCase):
         self.assertEqual(len(broker.sent), 2)
         self.assertFalse(service._failed)
         self.assertTrue(service.client.is_armed)
-        # 后续真实信号仍能增加到+2，只补剩余的1手。
-        self.now += 1
-        strategy.future_goals['IM2612'] = D(2)
-        strategy._submit({str(self.instrument): D(-8), str(future): D(2)},
-                         self.now, self.now, 'SCHEDULED_HEDGE')
+        # 无需策略重复提交信号；原任务冷却结束后只补剩余的1手。
+        self.now += 180_000_000_000
+        for instrument in (self.instrument, future):
+            service.prices.update(instrument, 3000, self.now)
+        runtime._host.advance(self.now)
+        service.poll()
+        self.assertEqual(len(broker.sent), 3)
         self.assertEqual(broker.sent[-1]['VolumeTotalOriginal'], 1)
         broker.fill(broker.sent[-1]['OrderRef'])
         port.drain_events()
         self.assertEqual(service.position_manager.position('one', str(future)), 2)
         account._validate_account()
 
-    def test_late_exhaustion_callback_does_not_overwrite_a_new_signal(self):
+    def test_late_cooldown_callback_does_not_overwrite_a_new_signal(self):
         _, service, broker, port, runtime, strategy, future, _ = self.setup_strategy(max_attempts=1)
         self.tick(service, runtime)
         self.now += 1
@@ -346,11 +348,63 @@ class OptionNTAlgoTests(unittest.TestCase):
                          self.now, self.now, 'ENTRY')
         port.drain_events()  # 此时才消费上一任务的耗尽通知。
         self.assertEqual(strategy.option_goals['MO2612-C-6000'], -6)
-        self.assertTrue(strategy.signals[-1]['newer_signal'])
         self.assertEqual(len(broker.sent), 2)
         self.assertEqual(len(broker.canceled), 1)
         self.assertEqual(len(runtime.snapshot_state()['tasks']), 1)
         self.assertFalse(service._failed)
+
+    def test_restored_first_frame_preserves_only_verified_pending_algorithm_goal(self):
+        _, service, broker, port, runtime, strategy, future, _ = self.setup_strategy(max_attempts=1)
+        broker.fill(broker.sent[-1]['OrderRef'], 4)
+        port.drain_events()
+        broker.fill(broker.sent[-1]['OrderRef'])
+        port.drain_events()
+        self.tick(service, runtime)
+        port.drain_events()
+        until = next(iter(runtime._tasks.values()))['cooldown_until_ns']
+        runtime.restore_state(runtime.snapshot_state())
+        strategy.future_goals['IM2612'] = D(2)  # 没有对应活动任务的旧业务目标。
+        checkpoint = import_module('demos.08_option_vega.vega_signal').OptionVegaCheckpoint(strategy)
+        session = NS(strategy=strategy, client=port, signal_checkpoint=checkpoint)
+        import_module('demos.08_option_vega.recovery').restore_signal(session, checkpoint.snapshot_state())
+        stamp = (self.now // 60_000_000_000 + 1) * 60_000_000_000
+        strategy.on_market_frame(NS(valuation_ns=stamp, request_ns=stamp, observations={}))
+        self.assertEqual(strategy.option_goals['MO2612-C-6000'], -8)
+        self.assertEqual(strategy.future_goals['IM2612'], 1)
+        self.assertEqual(service.position_manager.position('one', str(self.instrument)), -4)
+        self.assertEqual(next(iter(runtime._tasks.values()))['cooldown_until_ns'], until)
+        self.assertEqual(len(broker.sent), 2)
+
+    def test_restored_first_frame_drops_old_goal_without_pending_algorithm(self):
+        _, _, broker, port, runtime, strategy, _, _ = self.setup_strategy()
+        broker.fill(broker.sent[-1]['OrderRef'])
+        port.drain_events()
+        broker.fill(broker.sent[-1]['OrderRef'])
+        port.drain_events()
+        self.assertFalse(runtime.snapshot_state()['tasks'])
+        strategy.option_goals['MO2612-C-6000'] = D(-9)
+        checkpoint = import_module('demos.08_option_vega.vega_signal').OptionVegaCheckpoint(strategy)
+        session = NS(strategy=strategy, client=port, signal_checkpoint=checkpoint)
+        import_module('demos.08_option_vega.recovery').restore_signal(session, checkpoint.snapshot_state())
+        stamp = (self.now // 60_000_000_000 + 1) * 60_000_000_000
+        strategy.on_market_frame(NS(valuation_ns=stamp, request_ns=stamp, observations={}))
+        self.assertEqual(strategy.option_goals['MO2612-C-6000'], -8)
+        self.assertEqual(len(broker.sent), 2)
+
+    def test_restored_first_frame_does_not_revive_task_canceled_during_preparation(self):
+        _, service, broker, port, runtime, strategy, _, _ = self.setup_strategy(max_attempts=1)
+        self.tick(service, runtime)
+        port.drain_events()
+        checkpoint = import_module('demos.08_option_vega.vega_signal').OptionVegaCheckpoint(strategy)
+        session = NS(strategy=strategy, client=port, signal_checkpoint=checkpoint)
+        import_module('demos.08_option_vega.recovery').restore_signal(session, checkpoint.snapshot_state())
+        service.suspend_strategy('one')
+        service.poll_stopping()
+        self.assertFalse(runtime.snapshot_state()['tasks'])
+        stamp = (self.now // 60_000_000_000 + 1) * 60_000_000_000
+        strategy.on_market_frame(NS(valuation_ns=stamp, request_ns=stamp, observations={}))
+        self.assertEqual(strategy.option_goals['MO2612-C-6000'], 0)
+        self.assertEqual(len(broker.sent), 1)
 
     def test_new_target_cancels_pending_retry_without_resending_old_goal(self):
         account, service, broker, port, runtime, strategy, future, _ = self.setup_strategy()

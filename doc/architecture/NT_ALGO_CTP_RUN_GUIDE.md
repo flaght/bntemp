@@ -4,7 +4,7 @@
 
 ## 实现边界
 
-策略及原订单规划器决定合约、方向、数量、开平和退出。算法只执行这笔明确订单：等待指定秒数，未完成则撤单；柜台终态和已声明成交全部入账后，在行情仍有效的前提下，按上次实际委托价调整后重报剩余量。
+策略及原订单规划器决定合约、方向、数量、开平和退出。算法只执行这笔明确订单：首次使用对手价0跳，等待指定秒数，未完成则撤单；柜台终态和已声明成交全部入账后，按最新有效对手价买加/卖减1跳重报剩余量。每轮3次，未完成则冷却后继续同一任务。
 
 公共宿主真正使用 Bomber SDK 中的 NT `ExecAlgorithm`、`LiveClock`、`Cache`、`MessageBus` 和 `spawn_limit`。采用轻量算法托管模式，不另起 TradingNode，不创建第二套账户资金、仓位或成交账本。每次实际委托继续经过原受控客户端的授权、资金查询等待、风控、预算、归属冻结和写前保存。没有自动切回普通 Driver 的兜底发送。
 
@@ -38,6 +38,7 @@ execution_driver: nt_algo_ctp
 execution_algorithm: limit_reprice
 algo_wait_seconds: 10
 algo_max_attempts: 3
+algo_cooldown_seconds: 180
 algo_initial_offset_ticks: 0
 algo_retry_step_ticks: 1
 # Tick流表及连接用途在原market_dolphindb.json中配置tick_table、tick_source。
@@ -58,7 +59,7 @@ PYTHONPATH=.:/workspace/worker/pj/KiChaos IMPLUSE_VERSION=all \
 
 此配置用于 `run_direct.py`；原 `workers_hybrid` 配置仍对应 `run_shared.py`。显式命令行参数优先于 YAML，可临时覆盖等待时间或尝试次数。
 
-`execution_driver` 默认为 `ctp`；`max_attempts` 包含首次报单，默认每个任务最多3次实际报单。首次偏移可用 `algo_initial_offset_ticks` 显式配置为0或1；省略时沿用账户JSON的 `account.limit_offset_ticks`。重报步长单独使用 `algo_retry_step_ticks`，仅接受0或1。10的 `direct_nt_algo` 已配置为首次0跳、重报1跳，无需修改共用账户JSON。对应命令行参数为 `--algo-initial-offset-ticks 0`。仍为显式限价单，不保证成交。
+`execution_driver` 默认为 `ctp`；`algo_max_attempts` 是每轮实际报单上限，包含本轮首单，默认3次。`algo_cooldown_seconds` 是本轮最后一笔撤单及成交确认后的冷却时间，须为有限正数，默认180秒；CLI可用 `--algo-cooldown-seconds 60` 临时改为60秒。首次偏移默认0跳，可用 `algo_initial_offset_ticks` 显式配置为0或1。08、z01/08和10的 `direct_nt_algo` 均配置首次0跳、重报1跳，每轮3次、冷却180秒，无需修改共用账户JSON。仍为显式限价单，不保证成交。
 
 ## 执行报价与逐次跳价
 
@@ -103,21 +104,23 @@ DDB_TICK_STREAMING_PORT=0
 
 Tick参考价同时记录本次读取的本地时间；风控及预算检查使用不早于该读取时间的检查时刻。避免请求已创建、最新Tick随后到达时，用较早请求时间误判有效Tick“来自未来”。真实超前于本地读取时钟的Tick和过期Tick仍被拒绝；Bar保留原显式事件时间语义。读取时间仅属于内存报价，不改变策略目标时间、期限或恢复账本格式。
 
-首次定价：配置Tick的合约，买入基准为ask1、卖出基准为bid1；未配置Tick的合约以Bar close为基准。首次买入加 `algo_initial_offset_ticks` 跳、卖出减相同跳数，并按合约最小报价单位对齐；该参数省略时才使用账户的 `limit_offset_ticks`。设置为0时，首次直接使用对手价或Bar close，不额外加减一跳。Tick配置后尚未收到、盘口无效或过期时阻止报单/重报，不静默改用Last或Bar。风控使用同一报价缓存中的Tick中间价与行情时间，继续执行原时效和预算检查。
+首次定价：配置Tick的合约，买入基准为ask1、卖出基准为bid1；未配置Tick的合约以Bar close为基准。首次买入加 `algo_initial_offset_ticks` 跳、卖出减相同跳数，并按合约最小报价单位对齐；直连入口省略该参数时默认0跳。设置为0时，首次直接使用对手价或Bar close，不额外加减一跳。Tick配置后尚未收到、盘口无效或过期时阻止报单/重报，不静默改用Last或Bar。风控使用同一报价缓存中的Tick中间价与行情时间，继续执行原时效和预算检查。
 
-算法重报：买价 = 上次实际委托价 + `algo_retry_step_ticks × tick_size`；卖价 = 上次实际委托价 - 同等步长。重报前仍要求有效行情，但不按新行情重新起算阶梯。步长为0时维持上次委托价；步长为1时每次主动前进一跳。首次偏移0跳、重报1跳、最多3次报单时，相对首次基准依次为0、1、2跳；首次偏移1跳时则为1、2、3跳。行情移动较大时仍可能不成交，本模式不是每次追随最新盘口。
+算法重报：买价 = 最新ask1 + `algo_retry_step_ticks × tick_size`；卖价 = 最新bid1 - 同等偏移。保留原参数名以兼容启动配置，其含义现为相对最新参考价的偏移，不再从上次委托价累计。偏移为0时直接用最新对手价，为1时买加/卖减一跳。未配置Tick则沿用最新有效Bar close作为基准；配置Tick后缺失、无效或过期均等待有效Tick，不回退Bar。每轮第3次确认未完成后进入冷却，冷却后的第一笔仍是重报，使用最新对手价±1跳，不重置为0跳。跟随最新盘口可能让总让价超过最初基准3跳，原风控、预算与任务期限继续生效。
 
-每次实际委托在柜台发送前输出 `NT算法报单准备`：`price_source=ask/bid/bar_close` 表示首次使用的卖一/买一/Bar收盘价，`reference_price` 是当时实际用于计算的基准价，`offset_ticks` 是偏移跳数，`tick_size` 是合约最小报价单位，`order_price` 是本次委托限价。重报记录 `price_source=previous_order`，其 `reference_price` 为上次委托价。日志同时带策略、合约、买卖方向、任务及真实委托标识；它表示发送准备，是否成交仍看真实回报。价格依据随订单保存，记录时不重新读取行情。
+每次实际委托在柜台发送前输出 `NT算法报单准备`：`price_source=ask/bid/bar_close` 表示本次使用的卖一/买一/Bar收盘价，`reference_price` 是实际用于计算的最新基准价，`offset_ticks` 是偏移跳数，`tick_size` 是合约最小报价单位，`order_price` 是本次委托限价。`reference_ts_ns` 为报价时间，`reference_read_ns` 为Tick缓存读取时间（Bar为None），便于分析定价和发单间隔。`attempt`是累计次数，`round`和`round_attempt`分别是轮次及轮内次数。日志同时带策略、合约、买卖方向、任务及真实委托标识；它表示发送准备，是否成交仍看真实回报。价格依据随订单保存，记录时不重新读取行情。
 
 `NT算法执行结束` 增加 `strategy`、`instrument`、`side`、`initial_price_source`、`initial_reference_price` 和 `last_order_price`，便于直接查看首次报价来源及最后委托价；最后委托价不是成交均价。旧任务若没有报价依据，来源显示 `unknown`，不猜测或改变其执行进度。
 
 上次实际委托价随任务一起写入原联合检查点。配置Tick不表示录制历史Tick；执行快照与行情录制相互独立。本地验证不代表远程满订阅负载已验证，远程需观察报价时效和分钟策略耗时。
 
-达到次数上限（`attempt_limit`）是本次交易点的执行结果，不暂停策略或停止程序。只将耗尽任务所属合约的剩余目标收回到实际已成交归属，其他合约任务继续执行，等待后续新信号。原交易点不自动开启新一轮三次报单；已成交仓位继续保留和管理，不记为全部成交。执行服务在原目标元数据中保存每合约的结束时间，恢复后仍阻止旧信号及排队中的旧成交回调重开该任务，后续新信号可以再次提交同一数量。
+每轮次数耗尽时记录 `NT算法进入冷却`，保留同一任务、原目标、累计成交和实际报单次数。最后一笔真实委托终结后释放原冻结，冷却本身不占用实际在途量；该任务仍登记为活动算法任务，原目标续执行及组合成交回调不会重复新建任务。NT时钟在冷却到期后排队恢复命令，实际重报仍经原控制线程、授权、风控和账本入口。无需策略重复发信号，也不增加新的扫单轮询。
+
+冷却截止时间保存在原联合检查点内；同日重启并完成权威恢复及授权后，沿用原截止时间，不重新开始整段冷却。配置或执行模式升级仅允许在旧任务均终结时进行；不能把旧的累计阶梯追价任务猜测转换为新的循环任务。历史`attempt_limit`已结束结果仍保留原语义，不自动重启历史任务。
 
 执行到期或收到拒单仍沿用原停止保护。策略主动取消或目标变化会停止原任务；持仓周期仍由策略控制。
 
-同账户共享配置在装配内部使用 `execution_driver`、`execution_algorithm` 和 `nt_algo: {wait_seconds: 10, max_attempts: 3, initial_offset_ticks: 0, retry_step_ticks: 1}`；其中 `initial_offset_ticks` 可省略，沿用账户配置。本期仅在 `run_direct` 的独立归属路径装配，不支持旧独立账户服务入口或净额共享模式。
+同账户共享配置在装配内部使用 `execution_driver`、`execution_algorithm` 和 `nt_algo: {wait_seconds: 10, max_attempts: 3, initial_offset_ticks: 0, retry_step_ticks: 1, cooldown_seconds: 180}`；其中 `initial_offset_ticks` 可省略，默认0跳。本期仅在 `run_direct` 的独立归属路径装配，不支持旧独立账户服务入口或净额共享模式。
 
 代码装配直接选择 `IndependentCtpDriver(...)` 或 `NTAlgoCtpDriver(..., algo_runtime=NTAlgoRuntime(...))`。随后沿用 `build_ctp_portfolio_execution`、`SharedAccountExecutionService` 和 `IndependentCtpLifecycle`；算法 Driver 不能省略原服务和持久化绑定。
 
@@ -125,13 +128,13 @@ Tick参考价同时记录本次读取的本地时间；风控及预算检查使�
 
 08继续提交完整目标组合。选用算法Driver时，只停止目标发生变化的合约任务；期权部分成交触发期货对冲，不会撤掉数量未变的期权任务，也不会重置其累计成交和尝试次数。重报前同样只核对该任务合约的目标，其他交易腿的更新不阻塞它。普通CTP路径保持原行为。
 
-真实撤单回报仍先经过原订单状态机、冻结释放、归属账本和事件日志。算法额外写入`nt_algo_cancel_reason`：`retry`表示算法已实际发出追价撤单，`target_update`表示策略已更新该合约目标。08正常运行时放行这两种有算法任务关联的取消；外部撤单、拒单和过期仍保留原报错处理。定时器仅排队、尚未发撤单时收到的外部取消，不标为内部追价。
+真实撤单回报仍先经过原订单状态机、冻结释放、归属账本和事件日志。算法额外写入`nt_algo_cancel_reason`：`retry`表示算法已实际发出追价撤单，`cooldown`表示本轮已耗尽并将冷却继续，`target_update`表示策略已更新该合约目标。08正常运行时接纳这三种有任务关联的内部取消；外部撤单、拒单和过期仍保留原报错处理。定时器仅排队、尚未发撤单时收到的外部取消，不标为内部追价或冷却。
 
-08收到有关联任务的 `attempt_limit` 撤单结果后，将该合约业务目标接续到真实仓位，记录 `EXECUTION_ATTEMPTS_EXHAUSTED` 和警告“NT算法次数耗尽，本交易点已执行，等待后续信号”。不清除已执行开仓日或对冲时点标记；期货任务耗尽时同步清理该月旧的待补对冲目标。部分成交仍按真实期权仓位计算对冲，其他月份任务继续执行。若回调消费前已有更新信号，不覆盖新目标。
+08同日恢复首帧仅续接仍有效且账本已核验的活动算法任务目标，其他合约接续实际持仓。08收到`cooldown`时保留原业务目标及已执行开仓日/对冲时点，部分成交仍按真实期权仓位计算对冲，其他合约任务继续执行。策略更新该合约目标或停止时会取消冷却任务及其计时器；算法不会延长原信号期限。对旧版已结束任务的`attempt_limit`通知，仍保留`EXECUTION_ATTEMPTS_EXHAUSTED`兼容处理，按已成交数量接续，不重发旧任务。
 
 恢复可能保留旧会话尚未消费的 `strategy_cancel`（策略停止撤单）事件。账户先核验归属与真实订单，首个恢复帧按已成交持仓接续目标；若该事件属于较早交易日，或同交易日但发生在本次执行会话开始之前，并且该合约当前目标等于真实归属持仓、没有在途委托，08记录 `HISTORICAL_ORDER_CANCELED` 后消费历史结果，不重发旧任务。没有明确执行交易日、目标仍有缺口、仍有在途、本次会话的异常撤单、外部或未知取消原因时不使用此规则。游标仍逐条推进，并由信号检查点保存后确认；不清空账本、事件或报单计数。
 
-原08和z01统一使用各自 `config/strategy.yaml` 中的 `direct_nt_algo`，均配置首次0跳、重报1跳、等待10秒、最多3次报单。每份启动项完整声明自己的账户、env、信号、执行检查点、报告和计数路径；原08沿用v4检查点，z01沿用自己的results/direct检查点。CLI仍可覆盖部署实际使用的原路径，连接/报单授权开关默认关闭。z01入口省略配置参数时也读取本账号strategy.yaml，不再隐式读取z01_shared_account/startup.yaml；旧startup.yaml保留供显式旧命令兼容。
+原08和z01统一使用各自 `config/strategy.yaml` 中的 `direct_nt_algo`，均配置首次0跳、最新对手价重报1跳、等待10秒、每轮3次及冷却180秒。每份启动项完整声明自己的账户、env、信号、执行检查点、报告和计数路径；原08沿用v4检查点，z01沿用自己的results/direct检查点。CLI仍可覆盖部署实际使用的原路径，连接/报单授权开关默认关闭。z01入口省略配置参数时也读取本账号strategy.yaml，不再隐式读取z01_shared_account/startup.yaml；旧startup.yaml保留供显式旧命令兼容。
 
 正常停止08并满足下文的切换条件后，沿用原v4账户和信号检查点，在远程项目根目录启动：
 
@@ -153,7 +156,7 @@ PYTHONPATH=.:/workspace/worker/pj/KiChaos IMPLUSE_VERSION=all \
   --connect --enable-orders --confirm-simnow --run-forever
 ```
 
-保留已有持仓、成交归属、信号进度和每日报单计数；每次真实重报照常消耗原每日额度。没有删除或重建原检查点。升级前须使用旧版本正常停止，确认没有未决算法任务；旧任务未记录上次实际委托价，不能猜测恢复。无未决任务时，原生命周期会更新算法参数状态，保留账户及策略的其他账本。完整SDK验证通过后再启用。
+保留已有持仓、成交归属、信号进度和每日报单计数；每次真实重报照常消耗原每日额度。没有删除或重建原检查点。升级前须使用旧版本正常停止，确认没有未决算法任务；算法检查点现为version=2；旧version=1的活动任务不能直接迁移到新的重报价及冷却规则。无未决任务时，原生命周期会更新算法参数状态，保留账户及策略的其他账本。完整SDK验证通过后再启用。
 
 ## 远程服务器验证
 
@@ -230,3 +233,44 @@ PYTHONPATH=. /workspace/worker/env/chs-live/bin/python -B \
 写入失败会回滚已写文件；中断或失败留下的prepared审计须先核对备份，不能直接重复应用。
 维护自身不报单，随后使用本指南原08的`direct_nt_algo`启动命令，仍经过正常柜台、行情和风控核验。
 若已错过13:40，维护明确拒绝，不立即补开、不自行顺延。
+
+### z01错过选约时点后改到14:30
+
+维护工具`option-entry-with-hedges-v4`支持`--allow-missed-entry`：今天期权没有成交时，
+可调整到当天未来时点；包括今天已被标记选约、但没有形成期权报单的情况。
+已完成的本策略IM对冲订单及成交保留，不会被误认为期权选约已执行。
+仍核对同日账户/信号身份、目标版本、回报游标、原目标差额和全部委托终态。
+有未处理回报、活动任务、冻结、执行停止或当日期权成交时拒绝按“错过时点”处理。
+已标记选约时允许今天有终态零成交期权委托，并按原终态依据处理旧目标差额；
+未标记选约却有期权委托时仍拒绝，不猜测选约状态。不清除任何真实交易记录。
+未使用此参数时，仍采用原全部零成交的重选规则。
+
+先正常停止z01，保留原08和10进程。在北京时间2026-11-27的14:30之前执行；
+三条路径及策略ID均显式指向z01，不能使用原08默认路径：
+
+```bash
+(
+  set -e
+  cd /workspace/worker/pj/Chrono/nautilus_trader_demo/pro
+  VEGA_Z01_ARGS=(
+    --strategy-id option-vega-z01
+    --account-state-file demos/z01_08_option_vega/results/direct/state.json
+    --signal-file demos/z01_08_option_vega/results/direct/signal.json
+    --strategy-config demos/z01_08_option_vega/config/vega_live.json
+    --trading-day 2026-11-27 --option-slot 14:30 --allow-missed-entry
+  )
+  PYTHONPATH=. /workspace/worker/env/chs-live/bin/python -B \
+    -m demos.08_option_vega.rearm_entry "${VEGA_Z01_ARGS[@]}"
+  PYTHONPATH=. /workspace/worker/env/chs-live/bin/python -B \
+    -m demos.08_option_vega.rearm_entry "${VEGA_Z01_ARGS[@]}" --apply
+  PYTHONPATH=.:/workspace/worker/pj/KiChaos IMPLUSE_VERSION=all \
+  /workspace/worker/env/chs-live/bin/python -u demos/z01_08_option_vega/run_direct.py \
+    --config-file demos/z01_08_option_vega/config/strategy.yaml --config-id direct_nt_algo \
+    --connect --enable-orders --confirm-simnow --run-forever
+)
+```
+
+预检不写文件，应用先备份；只调整z01指定文件及恢复身份的`option_slot`，
+原持仓、订单历史、每日计数和对冲进度均保留。策略JSON会持续保留14:30，后续交易日
+也沿用该时间；本工具不设置自动还原时间，不改变其他参数，不处理原08或10。
+维护自身不连接柜台、不下单；启动仍需行情、参考资料和柜台核验全部通过，错过14:30不补开。
