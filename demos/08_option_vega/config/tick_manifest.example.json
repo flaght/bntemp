@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "availability": "received",
+  "columns": {
+    "instrument": "InstrumentID",
+    "day": "TradingDay",
+    "action_day": "ActionDay",
+    "time": "UpdateTime",
+    "millis": "UpdateMillisec",
+    "received": "receivedTime",
+    "bid": "BidPrice1",
+    "bid_size": "BidVolume1",
+    "ask": "AskPrice1",
+    "ask_size": "AskVolume1",
+    "last": "LastPrice"
+  },
+  "sources": [
+    "ticks/IM2612_20261201.feather",
+    "ticks/MO2612-C-6000_20261201.feather"
+  ]
+}

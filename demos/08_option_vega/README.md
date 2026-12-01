@@ -1,5 +1,58 @@
 # 08：期权Vega策略
 
+## 可选Bar信号与Tick算法回测
+
+仅原08的`run_backtest.py`新增`--execution-model tick`，默认`bar`保留原回测。
+不修改z01/08或10的启动配置，不连接CTP或DolphinDB，不读取、迁移或重置Live检查点及每日计数库。
+选约、Vega配仓、IV、Delta、指数特征和分钟帧继续使用原Bar输入；Tick只提供执行报价及一档模拟盘口。
+改变成交时间和数量会改变后续实际持仓及对冲轨迹，不要求与Bar撮合报表相同。
+
+Tick执行复用公共`NTAlgoRuntime`，使用回测引擎的模拟时钟：默认等待10秒、每轮3次、冷却180秒，
+首次对手价0跳，重报相对最新对手价偏移1跳；只重报剩余量。撤单回报先入账，再推进算法任务。
+目标变化只停止对应合约任务，不重置其他期权任务；已确认部分成交仍触发原策略对冲。
+Bar不更新执行盘口，也不放行`next_market`等待的子单；该模式在Tick回测中等待本合约严格更晚的报价。
+`native`模式允许向当时已知的Tick盘口提交，不回用订单产生之前的历史成交。
+
+先准备自己的Tick声明，参考[样例](config/tick_manifest.example.json)。`sources`是CSV/Feather文件路径，
+相对路径按manifest目录解析，须覆盖所选区间及可能交易的期权和期货。数据可混合多个合约，未注册合约过滤。
+通过`columns`映射`InstrumentID/Code`等列名。`availability`必须显式声明：`received`使用接收时间排序；
+`event`假设行情在事件时刻即刻可见，缺少接收时间时只能使用此假设，报告会保存该口径。
+无时区时间按Asia/Shanghai解释；ActionDay缺失时使用TradingDay，CFFEX日盘不猜测夜盘日期。
+
+快照只生成QuoteTick，不把累计Volume增量视为真实逐笔成交。缺边价格、CTP DBL_MAX及无量侧在执行缓存中无效，
+不回退Last或Bar。原生QuoteTick需数字价格，缺边用零数量编码；该侧价格仅用于序列化，不能作为执行参考。
+此模式强制`liquidity_consumption=True`，不使用无限盘口量或排队位置模型；涨跌停时的新增期权风险规则仍须单独确定。
+快照不能还原两次更新之间的排队与成交过程；报价接收时间与模拟交易延迟是显式假设，不能宣称复现每笔Live成交。
+
+```bash
+cd /workspace/worker/pj/Chrono/nautilus_trader_demo/pro || exit 1
+
+# 原生验收使用合成行情，不连接柜台或读取外部数据。
+PYTHONPATH=. /workspace/worker/env/uv-nautilus/bin/python -B \
+  -m tests.run_option_tick_native
+
+# 沿用本机已有Bar、指数和结算资料配置；替换manifest为自己的真实数据声明。
+PYTHONPATH=. /workspace/worker/env/uv-nautilus/bin/python -u \
+  demos/08_option_vega/run_backtest.py \
+  --config-file demos/08_option_vega/config/strategy.yaml --config-id m5_index_blend \
+  --execution-model tick --tick-manifest /实际路径/tick_manifest.json \
+  --execution-timing native \
+  --tick-max-age-seconds 10 --algo-wait-seconds 10 --algo-max-attempts 3 \
+  --algo-cooldown-seconds 180 --algo-initial-offset-ticks 0 --algo-retry-step-ticks 1 \
+  --tick-order-latency-ms 0 --tick-cancel-latency-ms 0 \
+  --report-dir demos/08_option_vega/results/tick-backtest
+```
+
+默认显式零报单/撤单延迟，可分别设置非负毫秒值；不会将真实时间等待用于回测。
+示例显式选用`native`以按当时已知盘口下单；如保留YAML的`next_market`，会额外等待本合约下一条更晚Tick。
+Tick模式不能使用仅认证Bar的`--replay-inputs/--prepare-replay-inputs`，Bar的prepared数据仍可使用。
+`same_init`保留逐事件回调顺序，不启用原生Bar合批优化。当前文件Feed仍全量排序，应先验证短区间，再评估内存和性能。
+除原财务报告外输出`algorithm_events.jsonl`，记录子单、定价、撤单及冷却任务状态；`summary.json.tick_execution`
+保存Tick来源、可见时间口径、算法参数、报单次数及延迟配置。没有匹配Tick时拒绝回退Bar撮合。
+
+本地无完整编译SDK时，执行`tests.test_option_tick_backtest`验证实际Python算法、风控及归属链，
+其SDK和撮合回报是替身。正式使用前须在目标完整SDK执行上面的原生验收，并以真实短区间数据核验财务报表。
+
 ## 独立CTP进程（新入口）
 
 与10同时运行时使用 `run_direct.py`，无需启动 `demos/shared_account/account.py`。

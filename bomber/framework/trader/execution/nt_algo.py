@@ -60,7 +60,7 @@ class NativeNTHost:
     算法的实际委托经adapter进入原风控/冻结/持久化入口，不启动TradingNode，
     也不伪造NT账户资金。原生SDK只在选用算法执行时加载。
     """
-    def __init__(self):
+    def __init__(self, *, clock=None):
         try:
             from bomber.execution.algorithm import ExecAlgorithm
             from bomber.cache.cache import Cache
@@ -76,7 +76,7 @@ class NativeNTHost:
                 host.primaries[str(order.client_order_id)] = order
 
         self.primaries = {}
-        self.clock = LiveClock()
+        self.clock = LiveClock() if clock is None else clock
         self.trader_id = TraderId("ALGO-001")
         self.cache = Cache()
         self.msgbus = MessageBus(trader_id=self.trader_id, clock=self.clock)

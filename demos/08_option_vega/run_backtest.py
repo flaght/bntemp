@@ -214,6 +214,8 @@ def run_case(args):
     started = perf_counter()
     performance = current_session().performance
     phase = _start_phase("输入路径解析与配置校验")
+    if getattr(args, 'execution_model', 'bar') == 'tick':
+        import_module('demos.08_option_vega.tick_backtest').validate_arguments(args)
     args = resolve_backtest_paths(args)
     bar_specs = backtest_bar_specs(args)
     native_batch = getattr(args, "bar_parser", "prepared") == "native_batch"
@@ -406,7 +408,12 @@ def run_case(args):
           f"future_source={future_settlement_path} loaded={len(future_settlements)}", flush=True)
     _finish_phase("期权到期与最终结算资料准备", phase)
     phase = _start_phase("模拟账户与真实合约注册")
-    backend = NautilusSimExecutionBackend("option-vega-sim", BacktestEngineConfig(
+    tick_mode = getattr(args, 'execution_model', 'bar') == 'tick'
+    backend_type = NautilusSimExecutionBackend
+    if tick_mode:
+        from bomber.framework.trader.execution.simulation.algorithm import TickAlgorithmBackend
+        backend_type = TickAlgorithmBackend
+    backend = backend_type("option-vega-sim", BacktestEngineConfig(
         trader_id=TraderId("OPTION-VEGA-001"), logging=LoggingConfig(log_level=args.log_level), run_analysis=True),
         execution_timing=getattr(args, "execution_timing", "native"), performance=performance)
     engine_module = import_module("bomber.backtest.engine")
@@ -429,6 +436,8 @@ def run_case(args):
         profile = CtpFuturesBasicProfile(profile_id="option-vega-basic", venue=Venue("CFFEX"),
             starting_balance=args.starting_balance, commission_per_contract=args.commission,
             **commission_config_from_args(args).profile_kwargs())
+        if tick_mode:
+            profile = import_module('demos.08_option_vega.tick_backtest').venue_profile(profile, args)
         feed = create_market_feed(getattr(args, "market_source_config", None) or MarketSourceConfig(source="file"), "OPTION_VEGA_REPLAY")
         feed.performance = performance
         backend.add_profile(profile,
@@ -494,10 +503,20 @@ def run_case(args):
         phase = _start_phase("策略、执行路由与风控装配")
         from bomber.framework.trader.execution.builders import build_simulation_execution
         risk_limits = _signal.risk_limits
-        execution = build_simulation_execution(backend, instrument_limits=risk_limits(
-            config, contracts, instruments, multipliers, args.max_notional))
+        limits = risk_limits(config, contracts, instruments, multipliers, args.max_notional)
+        tick_identity = None
+        if tick_mode:
+            tick_support = import_module('demos.08_option_vega.tick_backtest')
+            tick_identity = import_module('demos.08_option_vega.tick_data').register_tick_sources(
+                feed, args.tick_manifest, instruments.values(), args.start_day, args.end_day)
+            ticks = {item: feed.get_instrument_meta(item).price_increment for item in instruments.values()}
+            execution = tick_support.build_execution(backend, args, limits, ticks)
+        else:
+            execution = build_simulation_execution(backend, instrument_limits=limits)
         positions, prices, client = execution.positions, execution.prices, execution.client
         runner_type = import_module("demos.08_option_vega.feature.backtest").build_backtest_runner
+        if tick_mode:
+            runner_type = tick_support.build_runner
         runner = runner_type(positions=positions, feed=feed, backend=backend,
             bundle=index_bundle, binding=index_binding, records=index_records,
             index_key=args.index_code, wait_seconds=args.frame_wait_seconds,
@@ -516,7 +535,9 @@ def run_case(args):
         runner.strategy = strategy
         adapter = NautilusMarketFeedAdapter("option-vega-clock", feed, backend,
             tuple(MarketStreamBinding(item, DataType.BAR, bar_specs_by_key[key])
-                for key, item in instruments.items()), manage_lifecycle=False, performance=performance)
+                for key, item in instruments.items()) +
+            (tuple(MarketStreamBinding(item, DataType.QUOTE_TICK) for item in instruments.values())
+             if tick_mode else ()), manage_lifecycle=False, performance=performance)
         runtime = UnifiedHistoricalRuntime("option-vega-runtime", runner, adapter,
             batch_same_timestamp=getattr(args, "replay_batch_mode", "event") == "same_init")
         _finish_phase("策略、执行路由与风控装配", phase)
@@ -590,6 +611,17 @@ def run_case(args):
                 "engine_identity": engine_identity,
                 "simulation": "NETTING/BAR/CONFIGURED_FEE/PREMIUM_PERCENT_MARGIN; OPTION_AND_INDEX_FUTURE_CASH_SETTLEMENT",
                 "backend": str(result.backend_result)}
+            if tick_mode:
+                summary['simulation'] = 'NETTING/BAR_SIGNAL/CTP_L1_QUOTE_MATCHING/NT_LIMIT_REPRICE'
+                summary['tick_execution'] = dict(source=tick_identity,
+                    algorithm=client.runtime.snapshot_state()['config'],
+                    events='algorithm_events.jsonl', orders_submitted=sum(
+                        row['action'] == 'SEND' for row in client.audit),
+                    awaiting_quote=sorted(str(item) for item in client.waiting),
+                    order_latency_ms=args.tick_order_latency_ms, cancel_latency_ms=args.tick_cancel_latency_ms,
+                    assumptions='L1 snapshots; no inferred trades; no queue position; configured message latency')
+                (output / 'algorithm_events.jsonl').write_text(''.join(
+                    json.dumps(row, ensure_ascii=False, default=str) + '\n' for row in client.audit), encoding='utf-8')
             (output / "feature_frames.json").write_text(json.dumps(runner.frame_audit, ensure_ascii=False, indent=2) + "\n")
             parameters = import_module("demos.08_option_vega.vega_signal").effective_parameters(args, config)
             (output / "strategy_parameters.json").write_text(
@@ -662,6 +694,8 @@ def main():
     add_option_settlement_arguments(parser)
     add_future_settlement_arguments(parser)
     add_market_source_arguments(parser, backtest=True)
+    tick_support = import_module('demos.08_option_vega.tick_backtest')
+    tick_support.add_arguments(parser)
     parser.add_argument("--start-day", type=date.fromisoformat, required=True)
     parser.add_argument("--end-day", type=date.fromisoformat, required=True)
     parser.add_argument("--data-root", type=Path,
@@ -747,6 +781,7 @@ def main():
     if not math.isfinite(args.frame_wait_seconds) or not 0 <= args.frame_wait_seconds <= min(30, args.max_market_age_seconds):
         parser.error("frame-wait-seconds须在[0,min(30,max-market-age-seconds)]秒")
     try:
+        tick_support.validate_arguments(args)
         market_config_from_args(args)
         backtest_bar_specs(args)
     except (ValueError, TypeError, OSError) as error:

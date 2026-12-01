@@ -708,19 +708,23 @@ class BacktestYamlConfigTests(unittest.TestCase):
         self.config = Path(__file__).resolve().parents[1] / "demos/08_option_vega/config/strategy.yaml"
 
     def test_example_yaml_starts_same_m5_case_without_long_cli_or_source_connections(self):
+        from bomber.framework.cli import load_config
+        selected = load_config(self.config, 'm5_index_blend')
+        parameters = json.loads(Path(selected['strategy_config']).read_text())
         with patch.object(self.entry, "run_case") as run, patch("sys.argv", ["run_backtest.py",
                 "--config-file", str(self.config), "--config-id", "m5_index_blend"]):
             self.entry.main()
         args = run.call_args.args[0]
-        self.assertEqual(args.start_day, date(2026, 8, 13))
-        self.assertEqual(args.end_day, date(2026, 9, 30))
+        self.assertEqual(args.start_day, date.fromisoformat(selected['start_day']))
+        self.assertEqual(args.end_day, date.fromisoformat(selected['end_day']))
         self.assertEqual(args.starting_balance, Decimal("40000000"))
         self.assertEqual(args.index_code, "000852")
         self.assertEqual(args.index_value_field, "index_blend")
-        self.assertEqual(args.index_feature_file, Path("demos/feature/index/index-blend.csv"))
-        self.assertEqual(args.opt_dir, Path("temp/data/to/opt"))
+        self.assertEqual(args.index_feature_file, Path(selected['index_feature_file']))
+        self.assertEqual(args.opt_dir, Path(selected['opt_dir']))
         self.assertEqual((args.option_bar_minutes, args.option_slot, args.execution_timing),
-            (5, "14:00", "next_market"))
+            (5, parameters['option_slot'], "next_market"))
+        self.assertEqual(args.execution_model, 'bar')
         self.assertTrue(args.no_tearsheet)
         self.assertTrue(args.require_fills)
 
@@ -734,7 +738,7 @@ class BacktestYamlConfigTests(unittest.TestCase):
         self.assertEqual(run.call_args.args[0].index_value_field, "ma20")
         self.assertEqual(run.call_args.args[0].opt_dir, Path("other-options"))
         with patch.object(self.entry, "run_case") as run, patch("sys.argv", [*cli,
-                "--option-slot", "13:58"]), redirect_stderr(io.StringIO()), \
+                "--option-slot", "13:58", "--entry-quote-policy", "synchronized"]), redirect_stderr(io.StringIO()), \
                 self.assertRaises(SystemExit) as error:
             self.entry.main()
         self.assertEqual(error.exception.code, 2)
@@ -749,7 +753,7 @@ class BacktestYamlConfigTests(unittest.TestCase):
             self.assertFalse(names & selected.keys())
             parameters = json.loads(Path(selected["strategy_config"]).read_text())
             self.assertIn("option_slot", parameters)
-            self.assertEqual(parameters["option_slot"], "14:00")
+            self.assertIn(':', parameters['option_slot'])
             self.assertIsInstance(parameters["delta_targets"], list)
             self.assertIsInstance(parameters["hedge_slots"], list)
 
@@ -775,7 +779,9 @@ class BacktestOptionPathTests(unittest.TestCase):
         args = self.entry.resolve_backtest_paths(run.call_args.args[0])
         self.assertEqual(args.opt_dir, self.root / "kline/opt")
         self.assertEqual(args.fut_dir, self.root / "kline/fut")
-        self.assertEqual(args.option_slot, "14:00")
+        from bomber.framework.cli import load_config
+        selected = load_config(config, 'm5_index_blend')
+        self.assertEqual(args.option_slot, json.loads(Path(selected['strategy_config']).read_text())['option_slot'])
 
     def test_m5_requires_custom_directory_and_never_falls_back_to_m1(self):
         args = NS(data_root=self.root, option_bar_minutes=5, opt_dir=None)

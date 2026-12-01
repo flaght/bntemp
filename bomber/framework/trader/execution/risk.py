@@ -111,7 +111,8 @@ class ExecutionQuote:
 class MarketReferencePriceStore:
     """从标准行情事件维护风控使用的最新参考价和事件时间。"""
 
-    def __init__(self) -> None:
+    def __init__(self, *, clock_ns=None) -> None:
+        self._clock_ns = (lambda: time.time_ns()) if clock_ns is None else clock_ns
         self._prices: dict[InstrumentId, ReferencePrice] = {}
         self._tick_instruments: set[InstrumentId] = set()
         self._tick_max_age_ns: dict[InstrumentId, int] = {}
@@ -133,7 +134,7 @@ class MarketReferencePriceStore:
     def update_tick(self, instrument_id, *, last_price, bid_price, ask_price,
                     ts_event, received_ns=None) -> None:
         # 网络回调只交接最新快照，不转换Decimal、不排历史队列、不触发策略。
-        received_ns = time.time_ns() if received_ns is None else received_ns
+        received_ns = self._clock_ns() if received_ns is None else received_ns
         with self._lock:
             if instrument_id not in self._tick_instruments:
                 return
@@ -164,7 +165,7 @@ class MarketReferencePriceStore:
         quote = self.get_quote(instrument_id)
         with self._lock:
             max_age = self._tick_max_age_ns.get(instrument_id)
-        read_ns = time.time_ns()
+        read_ns = self._clock_ns()
         if (quote is None or quote.bid_price is None or quote.ask_price is None
                 or quote.bid_price > quote.ask_price
                 or max_age is not None and not 0 <= read_ns - quote.ts_event <= max_age):
