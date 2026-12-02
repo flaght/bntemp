@@ -8,7 +8,7 @@ def add_arguments(parser):
     parser.add_argument('--execution-model', choices=('bar', 'tick'), default='bar',
         help='bar保留原回测；tick保持Bar信号并使用一档快照和Live限价算法')
     parser.add_argument('--tick-sources', type=Path, action='append',
-        help='固定CTP字段的CSV/Feather文件或目录，可重复；YAML中使用路径列表')
+        help='固定CTP字段的文件或根目录/YYYY/YYYYMMDD；按回测日期选择目录，YAML使用路径列表')
     parser.add_argument('--tick-availability', choices=('received', 'event'), default='received',
         help='received按真实接收时间可见；event假设事件时刻立即可见')
     parser.add_argument('--tick-manifest', type=Path,

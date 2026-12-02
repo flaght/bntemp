@@ -1,5 +1,5 @@
 """08可选执行Tick输入；信号Bar不经过这里，快照不推断逐笔成交。"""
-from datetime import datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 import hashlib
 import json
@@ -111,9 +111,45 @@ class SnapshotQuoteParser:
         return (ParsedEvent(DataType.QUOTE_TICK, instrument, quote),)
 
 
-def _tick_files(sources, base):
+def _tick_date_roots(path, start_day, end_day):
+    """固定根目录/YYYY/YYYYMMDD布局：只进入请求区间的交易日目录。"""
+    if re.fullmatch(r'\d{8}', path.name):
+        try:
+            day = datetime.strptime(path.name, '%Y%m%d').date()
+        except ValueError as error:
+            raise ValueError(f'Tick交易日目录无效: {path}') from error
+        if re.fullmatch(r'\d{4}', path.parent.name) and int(path.parent.name) != day.year:
+            raise ValueError(f'Tick年份与交易日目录不一致: {path}')
+        return (path,) if start_day <= day <= end_day else ()
+    if re.fullmatch(r'\d{4}', path.name):
+        years = (path,)
+    else:
+        years = tuple(child for child in path.iterdir()
+                      if re.fullmatch(r'\d{4}', child.name) and child.is_dir())
+        if not years:
+            return (path,)  # 已有单文件夹输入继续可用，仍保留行内TradingDay过滤。
+    selected = []
+    for year_root in sorted(years):
+        year = int(year_root.name)
+        if not start_day.year <= year <= end_day.year:
+            continue
+        day = max(start_day, date(year, 1, 1))
+        last_day = min(end_day, date(year, 12, 31))
+        while day <= last_day:
+            partition = year_root / day.strftime('%Y%m%d')
+            if partition.is_dir():
+                selected.append(partition)
+            if day == last_day:
+                break
+            day += timedelta(days=1)
+    return selected
+
+
+def _tick_files(sources, base, start_day, end_day):
     if not isinstance(sources, (list, tuple)) or not sources:
         raise ValueError('tick_sources须为非空CSV/Feather文件或目录列表')
+    if end_day < start_day:
+        raise ValueError('Tick回测结束日期不能早于开始日期')
     files, seen = [], set()
     for source in sources:
         if not isinstance(source, (str, Path)) or not str(source).strip():
@@ -121,11 +157,14 @@ def _tick_files(sources, base):
         path = Path(source).expanduser()
         path = (base / path).resolve() if not path.is_absolute() else path.resolve()
         if path.is_dir():
-            selected = sorted(p.resolve() for p in path.rglob('*')
+            selected = sorted(p.resolve()
+                              for partition in _tick_date_roots(path, start_day, end_day)
+                              for p in partition.rglob('*')
                               if p.is_file() and p.suffix.lower() in {'.csv', '.feather'})
-            if not selected:
-                raise ValueError(f'Tick目录没有CSV/Feather文件: {path}')
         elif path.is_file() and path.suffix.lower() in {'.csv', '.feather'}:
+            partition = next((parent for parent in path.parents if re.fullmatch(r'\d{8}', parent.name)), None)
+            if partition is not None and not _tick_date_roots(partition, start_day, end_day):
+                continue
             selected = (path,)
         else:
             raise ValueError(f'Tick数据源不存在或不是CSV/Feather: {path}')
@@ -133,6 +172,8 @@ def _tick_files(sources, base):
             if filename not in seen:
                 files.append(filename)
                 seen.add(filename)
+    if not files:
+        raise ValueError(f'Tick数据源在回测区间{start_day}..{end_day}没有CSV/Feather文件')
     return files
 
 
@@ -155,10 +196,10 @@ def register_tick_sources(feed, manifest_path, instruments, start_day, end_day, 
     parser = SnapshotQuoteParser(instruments, columns=columns,
         availability=availability, start_day=start_day, end_day=end_day)
     files = []
-    for filename in _tick_files(sources, base):
+    for filename in _tick_files(sources, base, start_day, end_day):
         reader = {'.csv': CsvReader, '.feather': FeatherReader}[filename.suffix.lower()]
         feed.add_source(filename, reader(), parser, 'tick')
         stat = filename.stat()
         files.append(dict(path=str(filename), size_bytes=stat.st_size, mtime_ns=stat.st_mtime_ns))
     return dict(**identity, availability=parser.availability, columns=parser.columns,
-        files=files, data='CTP_L1_SNAPSHOTS_QUOTE_ONLY')
+        requested=[str(start_day), str(end_day)], files=files, data='CTP_L1_SNAPSHOTS_QUOTE_ONLY')

@@ -316,7 +316,9 @@ class TickInputTests(unittest.TestCase):
             header = 'InstrumentID,TradingDay,ActionDay,UpdateTime,UpdateMillisec,receivedTime,BidPrice1,BidVolume1,AskPrice1,AskVolume1,LastPrice\n'
             files = (root/'future.csv', root/'options/option.csv')
             for filename, instrument in zip(files, instruments):
-                filename.write_text(header + f'{str(instrument).split(".")[0]},20261201,20261201,13:58:00,700,2026-12-01T13:58:00.800+08:00,100,2,100.2,3,100\n')
+                code = str(instrument).split('.')[0]
+                filename.write_text(header + f'{code},20261201,20261201,13:58:00,700,2026-12-01T13:58:00.800+08:00,100,2,100.2,3,100\n'
+                    + f'{code},20261125,20261125,13:58:00,700,2026-11-25T13:58:00.800+08:00,100,2,100.2,3,100\n')
             with patch.dict(sys.modules, {base.__name__: base, parsers.__name__: parsers}):
                 identity = data.register_tick_sources(NS(add_source=lambda *args: registered.append(args)),
                     None, instruments, date(2026,12,1), date(2026,12,1),
@@ -329,6 +331,89 @@ class TickInputTests(unittest.TestCase):
         self.assertEqual({event.payload.ts_init-event.payload.ts_event for event in events}, {100000000})
         self.assertEqual(len(identity['files']), 2)
         self.assertNotIn('manifest', identity)
+
+    def test_multi_day_tick_roots_never_scan_unselected_date_partitions(self):
+        data = import_module('demos.08_option_vega.tick_data')
+        selected_days = ('20261126', '20261127', '20261130', '20261201')
+        with TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            expected, allowed = set(), set()
+            sources = [root/'fut', root/'opt']
+            for source in sources:
+                for label in ('20251231', '20260728', *selected_days, '20261202'):
+                    partition = source/label[:4]/label
+                    partition.mkdir(parents=True)
+                    filename = partition/'ticks.csv'
+                    filename.write_text('InstrumentID,TradingDay\nIM2612,'+label+'\n')
+                    if label in selected_days:
+                        expected.add(filename)
+                        allowed.add(partition)
+            visited = set()
+            walk = Path.rglob
+            def guarded_walk(path, pattern):
+                self.assertIn(path, allowed, '只能进入区间内的交易日目录扫描Tick文件')
+                visited.add(path)
+                return walk(path, pattern)
+            registered = []
+            with patch.object(Path, 'rglob', guarded_walk):
+                identity = data.register_tick_sources(NS(add_source=lambda *args: registered.append(args)),
+                    None, [], date(2026,11,26), date(2026,12,1), sources=sources)
+            self.assertEqual({row[0] for row in registered}, expected)
+            self.assertEqual(visited, allowed)
+            self.assertEqual(identity['requested'], ['2026-11-26', '2026-12-01'])
+            # 实际Reader只接收已选文件，区间外文件没有注册到Feed。
+            self.assertEqual(sum(len(tuple(reader.read(filename)))
+                for filename, reader, _, _ in registered), 8)
+
+    def test_tick_date_selection_crosses_year_and_deduplicates_explicit_sources(self):
+        data = import_module('demos.08_option_vega.tick_data')
+        with TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            paths = {}
+            for label in ('20251231', '20261230', '20261231', '20270101', '20270104', '20270105'):
+                partition = root/label[:4]/label
+                partition.mkdir(parents=True)
+                paths[label] = partition/'ticks.feather'
+                paths[label].touch()
+            sources = [root, root/'2026', paths['20261231'].parent,
+                       paths['20270104'], paths['20251231']]
+            registered = []
+            data.register_tick_sources(NS(add_source=lambda *args: registered.append(args)),
+                None, [], date(2026,12,31), date(2027,1,4), sources=sources)
+            self.assertEqual({row[0] for row in registered},
+                {paths[label] for label in ('20261231', '20270101', '20270104')})
+            self.assertEqual(len(registered), 3)
+
+    def test_tick_root_without_dates_in_range_fails_without_reading_other_dates(self):
+        data = import_module('demos.08_option_vega.tick_data')
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            partition = root/'2026/20260728'
+            partition.mkdir(parents=True)
+            (partition/'unrelated.csv').write_text('not valid tick data')
+            registered = []
+            with patch.object(Path, 'rglob', side_effect=AssertionError('不能扫描区间外分区')):
+                with self.assertRaisesRegex(ValueError, '2026-11-26.*2026-12-01.*没有CSV/Feather'):
+                    data.register_tick_sources(NS(add_source=lambda *args: registered.append(args)),
+                        None, [], date(2026,11,26), date(2026,12,1), sources=[root])
+            self.assertFalse(registered)
+
+    def test_tick_partition_identity_and_reversed_range_fail_before_registration(self):
+        data = import_module('demos.08_option_vega.tick_data')
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            partition = root/'2025/20261126'
+            partition.mkdir(parents=True)
+            filename = partition/'ticks.csv'
+            filename.touch()
+            registered = []
+            feed = NS(add_source=lambda *args: registered.append(args))
+            for source in (partition, filename):
+                with self.subTest(source=source), self.assertRaisesRegex(ValueError, '年份与交易日目录不一致'):
+                    data.register_tick_sources(feed, None, [], date(2026,11,26), date(2026,12,1), sources=[source])
+            with self.assertRaisesRegex(ValueError, '结束日期不能早于'):
+                data.register_tick_sources(feed, None, [], date(2026,12,1), date(2026,11,26), sources=[root])
+            self.assertFalse(registered)
 
     def test_tick_yaml_short_command_needs_no_manifest_or_field_mapping(self):
         from bomber.framework.cli import load_config

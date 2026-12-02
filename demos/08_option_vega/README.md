@@ -15,18 +15,25 @@ Bar不更新执行盘口，也不放行`next_market`等待的子单；该模式�
 
 启动参数集中在[策略YAML](config/strategy.yaml)的`m5_index_blend_tick`项，策略与风险参数
 继续读取[vega_backtest.json](config/vega_backtest.json)。原`m5_index_blend`继续用于Bar回测。
-Tick项默认用原Bar区间最后一天2026-10-21做单日验收；更换日期时同步核对Bar、指数和Tick覆盖范围。
+Tick项默认区间为2026-11-26至2026-12-01；更换日期时同步核对Bar、指数和Tick覆盖范围。
+在该项的`index_feature_file`和`index_feature_config`填写重新生成的指数CSV及`.dataset.json`。
+当前保留的旧指数路径只覆盖至2026-10-21，须替换后再运行这个多日区间。
 **固定CTP字段，无需tick_manifest.json，也无需重复配置字段映射。**
-在同一YAML启动项的`tick_sources`填入CSV/Feather文件或目录，初始为空，未配置真实数据会明确拒绝运行：
+同一YAML启动项的`tick_sources`已配置远程期货、期权Tick根目录，无需逐日列路径：
 
 ```yaml
+      start_day: "2026-11-26"
+      end_day: "2026-12-01"
       tick_sources:
-        - /实际路径/期货Tick/20261021
-        - /实际路径/期权Tick/20261021
+        - /workspace/data/temp_bomber1/ctp/tick/fut
+        - /workspace/data/temp_bomber1/ctp/tick/opt
       tick_availability: received
 ```
 
-目录递归读取CSV/Feather，重叠路径去重；相对路径按`pro`运行目录解析。
+按固定的`根目录/YYYY/YYYYMMDD/`结构，先依据`start_day/end_day`选择日期目录，
+再读取其中的CSV/Feather；不会进入区间外的日期目录扫描文件。根目录、年份目录、单日目录和具体文件均可填写。
+已声明的单文件夹输入继续可用。重叠路径去重；相对路径按`pro`运行目录解析。
+行内`TradingDay`仍二次过滤；所有配置路径在区间内均无可用文件时明确报错，不回退读取其他日期。
 须覆盖所选区间及可能交易的期权和期货。数据可混合多个合约，未注册合约过滤。
 字段固定为`InstrumentID、TradingDay、ActionDay、UpdateTime、UpdateMillisec、receivedTime、
 BidPrice1、BidVolume1、AskPrice1、AskVolume1、LastPrice`。

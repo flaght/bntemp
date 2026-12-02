@@ -95,21 +95,24 @@ experiment_setups:
       replay_batch_mode: event
       profile_engine_run: false
 
+      # 在这里替换你重新生成的指数特征文件及声明；两者须覆盖下面的多日区间。
       index_feature_file: /workspace/worker/pj/Chrono/nautilus_trader_demo/pro/demos/feature/index-research-20260101-20261021-1794209274/index-blend.csv
       index_feature_config: /workspace/worker/pj/Chrono/nautilus_trader_demo/pro/demos/feature/index-research-20260101-20261021-1794209274/index-blend.csv.dataset.json
       index_dataset: research.index.ma20_ma60.minute
       index_schema_version: 1
       index_value_field: index_blend
-      # 首次用原Bar区间最后一天做单日验收；须与Tick数据实际日期一致。
-      start_day: "2026-10-21"
-      end_day: "2026-10-21"
+      # 期权与期货Tick均有数据的多日区间；Bar及指数文件也须覆盖。
+      start_day: "2026-11-26"
+      end_day: "2026-12-01"
       frame_wait_seconds: 5
       starting_balance: "40000000"
 
       market_source: file
       execution_model: tick
-      # 固定CTP字段，无需字段映射JSON；填写真实Tick文件或单日目录，可列多项。
-      tick_sources: []
+      # 固定CTP字段；按根目录/YYYY/YYYYMMDD布局，先筛日期目录再读取文件。
+      tick_sources:
+        - /workspace/data/temp_bomber1/ctp/tick/fut
+        - /workspace/data/temp_bomber1/ctp/tick/opt
       tick_availability: received
       execution_timing: native
       tick_max_age_seconds: 10
