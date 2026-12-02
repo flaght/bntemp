@@ -100,8 +100,8 @@ experiment_setups:
       profile_engine_run: false
 
       # 指数文件独立于prepared Bar；此处使用远程日志中已读取的新日期版本。
-      index_feature_file: /workspace/worker/pj/Chrono/nautilus_trader_demo/pro/demos/feature/index-research-20261120-20261201-1794209274/index-blend.csv
-      index_feature_config: /workspace/worker/pj/Chrono/nautilus_trader_demo/pro/demos/feature/index-research-20261120-20261201-1794209274/index-blend.csv.dataset.json
+      index_feature_file: demos/feature/index-research-20261120-20261201-historical-v1/index-blend.csv
+      index_feature_config: demos/feature/index-research-20261120-20261201-historical-v1/index-blend.csv.dataset.json
       index_dataset: research.index.ma20_ma60.minute
       index_schema_version: 1
       index_value_field: index_blend
