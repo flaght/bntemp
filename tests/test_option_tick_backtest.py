@@ -432,7 +432,7 @@ class TickInputTests(unittest.TestCase):
             args = run.call_args.args[0]
         self.assertIsNone(args.tick_manifest)
         self.assertEqual(args.tick_sources, [source])
-        self.assertEqual(args.tick_availability, 'received')
+        self.assertEqual(args.tick_availability, selected['tick_availability'])
         self.assertEqual(args.execution_model, 'tick')
         self.assertEqual(args.strategy_config, Path('demos/08_option_vega/config/vega_backtest.json'))
 

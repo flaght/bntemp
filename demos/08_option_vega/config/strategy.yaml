@@ -117,7 +117,7 @@ experiment_setups:
       tick_sources:
         - /workspace/data/temp_bomber1/ctp/tick/fut
         - /workspace/data/temp_bomber1/ctp/tick/opt
-      tick_availability: received
+      tick_availability: event
       execution_timing: native
       tick_max_age_seconds: 10
       algo_wait_seconds: 10
