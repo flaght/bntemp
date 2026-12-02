@@ -80,8 +80,12 @@ experiment_setups:
     m5_index_blend_tick:
       description: "MO期权M5与IM期货M1信号，Tick一档撮合并复用Live限价追单算法"
       strategy_config: demos/08_option_vega/config/vega_backtest.json
-      data_root: /workspace/data/temp_bomber1/dx1/data
-      opt_dir: /workspace/data/temp_bomber1/dx1/data/kline/opt
+      # prepared_root须直接包含manifest.json、index.feather和issues.feather。
+      data_mode: prepared
+      prepared_root: /workspace/data/temp_bomber1/dx1/data/prepared
+      prepared_verify: metadata
+      opt_basic: /workspace/data/temp_bomber1/ctp/role/opt_basic.feather
+      fut_basic: /workspace/data/temp_bomber1/ctp/role/fut_basic.feather
       calendar_id: china.cffex
       option_product: MO
       future_product: IM
@@ -95,9 +99,9 @@ experiment_setups:
       replay_batch_mode: event
       profile_engine_run: false
 
-      # 在这里替换你重新生成的指数特征文件及声明；两者须覆盖下面的多日区间。
-      index_feature_file: /workspace/worker/pj/Chrono/nautilus_trader_demo/pro/demos/feature/index-research-20260101-20261021-1794209274/index-blend.csv
-      index_feature_config: /workspace/worker/pj/Chrono/nautilus_trader_demo/pro/demos/feature/index-research-20260101-20261021-1794209274/index-blend.csv.dataset.json
+      # 指数文件独立于prepared Bar；此处使用远程日志中已读取的新日期版本。
+      index_feature_file: /workspace/worker/pj/Chrono/nautilus_trader_demo/pro/demos/feature/index-research-20261120-20261201-1794209274/index-blend.csv
+      index_feature_config: /workspace/worker/pj/Chrono/nautilus_trader_demo/pro/demos/feature/index-research-20261120-20261201-1794209274/index-blend.csv.dataset.json
       index_dataset: research.index.ma20_ma60.minute
       index_schema_version: 1
       index_value_field: index_blend

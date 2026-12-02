@@ -15,9 +15,12 @@ Bar不更新执行盘口，也不放行`next_market`等待的子单；该模式�
 
 启动参数集中在[策略YAML](config/strategy.yaml)的`m5_index_blend_tick`项，策略与风险参数
 继续读取[vega_backtest.json](config/vega_backtest.json)。原`m5_index_blend`继续用于Bar回测。
-Tick项默认区间为2026-11-26至2026-12-01；更换日期时同步核对Bar、指数和Tick覆盖范围。
-在该项的`index_feature_file`和`index_feature_config`填写重新生成的指数CSV及`.dataset.json`。
-当前保留的旧指数路径只覆盖至2026-10-21，须替换后再运行这个多日区间。
+Tick项默认区间为2026-11-26至2026-12-01，`data_mode: prepared`直接读取
+`/workspace/data/temp_bomber1/dx1/data/prepared`；该目录须直接包含`manifest.json`、
+`index.feather`和`issues.feather`，且包含IM M1与MO M5的对应日期数据。
+基础资料显式读取`/workspace/data/temp_bomber1/ctp/role`中的`opt_basic.feather`和`fut_basic.feather`。
+指数文件独立配置在`index_feature_file`和`index_feature_config`，当前指向远程日志中已读取的
+2026-11-20至2026-12-01版本。更换数据位置时修改该Tick项，Bar、指数与Tick均须覆盖回测区间。
 **固定CTP字段，无需tick_manifest.json，也无需重复配置字段映射。**
 同一YAML启动项的`tick_sources`已配置远程期货、期权Tick根目录，无需逐日列路径：
 

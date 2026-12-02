@@ -61,6 +61,7 @@
 
 | 文档 | 用途和状态 |
 | --- | --- |
+| [期货期权数据全量与增量发布操作手册](data/MARKET_DATA_RELEASE_GUIDE.md) | 四类行情导出、只读旧目录与可写原始目录衔接、prepared全量/增量准备、校验范围及配置切换 |
 | [DATAHUB_MINIMAL_CORE](data/DATAHUB_MINIMAL_CORE.md) | 参考研究数据最小查询核、时间可见性和分阶段验收 |
 | [BASIC_METADATA_ALIGNMENT](data/BASIC_METADATA_ALIGNMENT.md) | 期货期权基础条款在 datahub、dataprep、trader 各层的结构与接口对齐 |
 | [FUTURES_OPTIONS_DATA_CONTRACT_ANALYSIS](data/FUTURES_OPTIONS_DATA_CONTRACT_ANALYSIS_2026-10-09.md) | 数据需求及格式草案，区分会话通用化与完整数据适配范围 |
