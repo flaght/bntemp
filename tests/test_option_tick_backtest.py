@@ -297,8 +297,86 @@ class TickInputTests(unittest.TestCase):
         args = parser.parse_args([])
         support.validate_arguments(args)
         self.assertEqual(args.execution_model, 'bar')
-        with self.assertRaisesRegex(ValueError, 'tick-manifest'):
+        with self.assertRaisesRegex(ValueError, 'tick_sources'):
             support.validate_arguments(parser.parse_args(['--execution-model', 'tick']))
+
+    def test_fixed_field_csv_directory_replays_without_manifest_and_deduplicates_sources(self):
+        data = import_module('demos.08_option_vega.tick_data')
+        base = ModuleType('bomber.framework.market.basic.base')
+        base.DataType, base.Price, base.Quantity, base.QuoteTick = fixture.DataType, Scalar, Scalar, Quote
+        parsers = ModuleType('bomber.framework.market.replay.parsers.base')
+        parsers.ParsedEvent = lambda kind, instrument, payload: NS(data_type=kind, instrument_id=instrument, payload=payload)
+        instruments = [fixture.Instrument('IM2612.CFFEX'), fixture.Instrument('MO2612-C-6000.CFFEX')]
+        context = NS(require_meta=lambda _: NS(price_precision=1, size_precision=0,
+            price_increment=Decimal('0.2')), error=ValueError)
+        registered = []
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/'options').mkdir()
+            header = 'InstrumentID,TradingDay,ActionDay,UpdateTime,UpdateMillisec,receivedTime,BidPrice1,BidVolume1,AskPrice1,AskVolume1,LastPrice\n'
+            files = (root/'future.csv', root/'options/option.csv')
+            for filename, instrument in zip(files, instruments):
+                filename.write_text(header + f'{str(instrument).split(".")[0]},20261201,20261201,13:58:00,700,2026-12-01T13:58:00.800+08:00,100,2,100.2,3,100\n')
+            with patch.dict(sys.modules, {base.__name__: base, parsers.__name__: parsers}):
+                identity = data.register_tick_sources(NS(add_source=lambda *args: registered.append(args)),
+                    None, instruments, date(2026,12,1), date(2026,12,1),
+                    sources=[root, files[0]], availability='received')
+                events = [event for filename, reader, parser, kind in registered
+                          for _, row in reader.read(filename) for event in parser.parse(row, context)]
+        self.assertEqual(len(registered), 2)
+        self.assertEqual({event.instrument_id for event in events}, set(instruments))
+        self.assertTrue(all(event.data_type == fixture.DataType.QUOTE_TICK for event in events))
+        self.assertEqual({event.payload.ts_init-event.payload.ts_event for event in events}, {100000000})
+        self.assertEqual(len(identity['files']), 2)
+        self.assertNotIn('manifest', identity)
+
+    def test_tick_yaml_short_command_needs_no_manifest_or_field_mapping(self):
+        from bomber.framework.cli import load_config
+        entry = import_module('demos.08_option_vega.run_backtest')
+        selected = load_config(fixture.ROOT/'demos/08_option_vega/config/strategy.yaml', 'm5_index_blend_tick')
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root/'ticks.csv'
+            source.touch()
+            selected['tick_sources'] = [str(source)]
+            config = root/'startup.yaml'
+            config.write_text(json.dumps({'experiment_setups': {'tick': selected}}))
+            with patch.object(entry, 'run_case') as run, patch('sys.argv', ['run_backtest.py',
+                    '--config-file', str(config), '--config-id', 'tick']):
+                entry.main()
+            args = run.call_args.args[0]
+        self.assertIsNone(args.tick_manifest)
+        self.assertEqual(args.tick_sources, [source])
+        self.assertEqual(args.tick_availability, 'received')
+        self.assertEqual(args.execution_model, 'tick')
+        self.assertEqual(args.strategy_config, Path('demos/08_option_vega/config/vega_backtest.json'))
+
+    def test_empty_directory_or_invalid_file_rejected_before_source_registration(self):
+        data = import_module('demos.08_option_vega.tick_data')
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            registered = []
+            feed = NS(add_source=lambda *args: registered.append(args))
+            with self.assertRaisesRegex(ValueError, '没有CSV/Feather'):
+                data.register_tick_sources(feed, None, [], date.today(), date.today(), sources=[root])
+            bad = root/'ticks.json'
+            bad.write_text('{}')
+            with self.assertRaisesRegex(ValueError, '不是CSV/Feather'):
+                data.register_tick_sources(feed, None, [], date.today(), date.today(), sources=[bad])
+            self.assertFalse(registered)
+
+    def test_direct_tick_sources_reject_bar_mode_or_ambiguous_legacy_manifest(self):
+        import argparse
+        support = import_module('demos.08_option_vega.tick_backtest')
+        parser = argparse.ArgumentParser()
+        support.add_arguments(parser)
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            with self.assertRaisesRegex(ValueError, 'execution-model=tick'):
+                support.validate_arguments(parser.parse_args(['--tick-sources', str(root)]))
+            with self.assertRaisesRegex(ValueError, '不能同时配置'):
+                support.validate_arguments(parser.parse_args(['--execution-model', 'tick',
+                    '--tick-sources', str(root), '--tick-manifest', str(root/'legacy.json')]))
 
     def test_tick_venue_changes_only_execution_flags(self):
         support = import_module('demos.08_option_vega.tick_backtest')

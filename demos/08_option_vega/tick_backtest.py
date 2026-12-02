@@ -7,8 +7,12 @@ from pathlib import Path
 def add_arguments(parser):
     parser.add_argument('--execution-model', choices=('bar', 'tick'), default='bar',
         help='bar保留原回测；tick保持Bar信号并使用一档快照和Live限价算法')
+    parser.add_argument('--tick-sources', type=Path, action='append',
+        help='固定CTP字段的CSV/Feather文件或目录，可重复；YAML中使用路径列表')
+    parser.add_argument('--tick-availability', choices=('received', 'event'), default='received',
+        help='received按真实接收时间可见；event假设事件时刻立即可见')
     parser.add_argument('--tick-manifest', type=Path,
-        help='version=1的执行Tick文件及字段声明JSON')
+        help='兼容旧Tick声明；新配置直接使用tick-sources，无需此文件')
     parser.add_argument('--tick-max-age-seconds', type=float, default=10)
     parser.add_argument('--tick-order-latency-ms', type=float, default=0,
         help='模拟报单到达延迟毫秒；默认显式零延迟基线')
@@ -22,12 +26,22 @@ def add_arguments(parser):
 
 
 def validate_arguments(args):
+    sources = getattr(args, 'tick_sources', None)
     if args.execution_model == 'bar':
-        if args.tick_manifest is not None:
-            raise ValueError('tick-manifest须配合execution-model=tick')
+        if args.tick_manifest is not None or sources:
+            raise ValueError('Tick数据源须配合execution-model=tick')
         return
-    if args.tick_manifest is None or not args.tick_manifest.is_file():
-        raise ValueError('Tick算法回测须提供存在的tick-manifest')
+    if args.tick_manifest is not None and sources:
+        raise ValueError('tick-sources与旧tick-manifest不能同时配置')
+    if args.tick_manifest is not None:
+        if not args.tick_manifest.is_file():
+            raise ValueError('旧tick-manifest文件不存在')
+    elif not sources:
+        raise ValueError('Tick算法回测须在tick_sources配置真实CSV/Feather文件或目录')
+    else:
+        for source in sources:
+            if not source.expanduser().exists():
+                raise ValueError(f'Tick数据源不存在: {source}')
     if getattr(args, 'replay_inputs', None) or getattr(args, 'prepare_replay_inputs', None):
         raise ValueError('Tick模式不能复用或生成仅认证Bar的replay-inputs产物')
     for name in ('tick_max_age_seconds', 'algo_wait_seconds', 'algo_cooldown_seconds'):

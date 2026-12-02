@@ -508,7 +508,9 @@ def run_case(args):
         if tick_mode:
             tick_support = import_module('demos.08_option_vega.tick_backtest')
             tick_identity = import_module('demos.08_option_vega.tick_data').register_tick_sources(
-                feed, args.tick_manifest, instruments.values(), args.start_day, args.end_day)
+                feed, args.tick_manifest, instruments.values(), args.start_day, args.end_day,
+                sources=getattr(args, 'tick_sources', None),
+                availability=getattr(args, 'tick_availability', 'received'))
             ticks = {item: feed.get_instrument_meta(item).price_increment for item in instruments.values()}
             execution = tick_support.build_execution(backend, args, limits, ticks)
         else:

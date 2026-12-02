@@ -13,9 +13,24 @@ Tick执行复用公共`NTAlgoRuntime`，使用回测引擎的模拟时钟：默�
 Bar不更新执行盘口，也不放行`next_market`等待的子单；该模式在Tick回测中等待本合约严格更晚的报价。
 `native`模式允许向当时已知的Tick盘口提交，不回用订单产生之前的历史成交。
 
-先准备自己的Tick声明，参考[样例](config/tick_manifest.example.json)。`sources`是CSV/Feather文件路径，
-相对路径按manifest目录解析，须覆盖所选区间及可能交易的期权和期货。数据可混合多个合约，未注册合约过滤。
-通过`columns`映射`InstrumentID/Code`等列名。`availability`必须显式声明：`received`使用接收时间排序；
+启动参数集中在[策略YAML](config/strategy.yaml)的`m5_index_blend_tick`项，策略与风险参数
+继续读取[vega_backtest.json](config/vega_backtest.json)。原`m5_index_blend`继续用于Bar回测。
+Tick项默认用原Bar区间最后一天2026-10-21做单日验收；更换日期时同步核对Bar、指数和Tick覆盖范围。
+**固定CTP字段，无需tick_manifest.json，也无需重复配置字段映射。**
+在同一YAML启动项的`tick_sources`填入CSV/Feather文件或目录，初始为空，未配置真实数据会明确拒绝运行：
+
+```yaml
+      tick_sources:
+        - /实际路径/期货Tick/20261021
+        - /实际路径/期权Tick/20261021
+      tick_availability: received
+```
+
+目录递归读取CSV/Feather，重叠路径去重；相对路径按`pro`运行目录解析。
+须覆盖所选区间及可能交易的期权和期货。数据可混合多个合约，未注册合约过滤。
+字段固定为`InstrumentID、TradingDay、ActionDay、UpdateTime、UpdateMillisec、receivedTime、
+BidPrice1、BidVolume1、AskPrice1、AskVolume1、LastPrice`。
+`tick_availability`中`received`使用接收时间排序；
 `event`假设行情在事件时刻即刻可见，缺少接收时间时只能使用此假设，报告会保存该口径。
 无时区时间按Asia/Shanghai解释；ActionDay缺失时使用TradingDay，CFFEX日盘不猜测夜盘日期。
 
@@ -27,24 +42,19 @@ Bar不更新执行盘口，也不放行`next_market`等待的子单；该模式�
 ```bash
 cd /workspace/worker/pj/Chrono/nautilus_trader_demo/pro || exit 1
 
-# 原生验收使用合成行情，不连接柜台或读取外部数据。
-PYTHONPATH=. /workspace/worker/env/uv-nautilus/bin/python -B \
-  -m tests.run_option_tick_native
+# 使用已选中的完整Bomber SDK解释器；原生验收使用合成行情。
+python -B -m tests.run_option_tick_native
 
-# 沿用本机已有Bar、指数和结算资料配置；替换manifest为自己的真实数据声明。
-PYTHONPATH=. /workspace/worker/env/uv-nautilus/bin/python -u \
+# 先填写YAML中的tick_sources及本机数据路径，全部回测参数从YAML读取。
+python -u \
   demos/08_option_vega/run_backtest.py \
-  --config-file demos/08_option_vega/config/strategy.yaml --config-id m5_index_blend \
-  --execution-model tick --tick-manifest /实际路径/tick_manifest.json \
-  --execution-timing native \
-  --tick-max-age-seconds 10 --algo-wait-seconds 10 --algo-max-attempts 3 \
-  --algo-cooldown-seconds 180 --algo-initial-offset-ticks 0 --algo-retry-step-ticks 1 \
-  --tick-order-latency-ms 0 --tick-cancel-latency-ms 0 \
-  --report-dir demos/08_option_vega/results/tick-backtest
+  --config-file demos/08_option_vega/config/strategy.yaml \
+  --config-id m5_index_blend_tick
 ```
 
+离线回测没有必需的账号或DolphinDB环境变量；当前入口不加载`env_file`，不要在该启动项中添加此字段。
 默认显式零报单/撤单延迟，可分别设置非负毫秒值；不会将真实时间等待用于回测。
-示例显式选用`native`以按当时已知盘口下单；如保留YAML的`next_market`，会额外等待本合约下一条更晚Tick。
+Tick启动项选用`native`以按当时已知盘口下单；如改为`next_market`，会额外等待本合约下一条更晚Tick。
 Tick模式不能使用仅认证Bar的`--replay-inputs/--prepare-replay-inputs`，Bar的prepared数据仍可使用。
 `same_init`保留逐事件回调顺序，不启用原生Bar合批优化。当前文件Feed仍全量排序，应先验证短区间，再评估内存和性能。
 除原财务报告外输出`algorithm_events.jsonl`，记录子单、定价、撤单及冷却任务状态；`summary.json.tick_execution`

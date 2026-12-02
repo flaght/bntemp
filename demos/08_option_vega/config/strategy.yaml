@@ -75,6 +75,62 @@ experiment_setups:
       future_settlement_fee_per_contract: "0"
       no_tearsheet: true
       require_fills: true
+
+    # 独立Tick回测启动项；策略JSON与Bar回测共用，Live和原Bar启动项不变。
+    m5_index_blend_tick:
+      description: "MO期权M5与IM期货M1信号，Tick一档撮合并复用Live限价追单算法"
+      strategy_config: demos/08_option_vega/config/vega_backtest.json
+      data_root: /workspace/data/temp_bomber1/dx1/data
+      opt_dir: /workspace/data/temp_bomber1/dx1/data/kline/opt
+      calendar_id: china.cffex
+      option_product: MO
+      future_product: IM
+      index_code: "000852"
+
+      option_bar_minutes: 5
+      bar_timestamp: end
+      options_bar_timestamp: end
+      option_ohlc_policy: expand_range
+      bar_parser: prepared
+      replay_batch_mode: event
+      profile_engine_run: false
+
+      index_feature_file: /workspace/worker/pj/Chrono/nautilus_trader_demo/pro/demos/feature/index-research-20260101-20261021-1794209274/index-blend.csv
+      index_feature_config: /workspace/worker/pj/Chrono/nautilus_trader_demo/pro/demos/feature/index-research-20260101-20261021-1794209274/index-blend.csv.dataset.json
+      index_dataset: research.index.ma20_ma60.minute
+      index_schema_version: 1
+      index_value_field: index_blend
+      # 首次用原Bar区间最后一天做单日验收；须与Tick数据实际日期一致。
+      start_day: "2026-10-21"
+      end_day: "2026-10-21"
+      frame_wait_seconds: 5
+      starting_balance: "40000000"
+
+      market_source: file
+      execution_model: tick
+      # 固定CTP字段，无需字段映射JSON；填写真实Tick文件或单日目录，可列多项。
+      tick_sources: []
+      tick_availability: received
+      execution_timing: native
+      tick_max_age_seconds: 10
+      algo_wait_seconds: 10
+      algo_max_attempts: 3
+      algo_cooldown_seconds: 180
+      algo_initial_offset_ticks: 0
+      algo_retry_step_ticks: 1
+      tick_order_latency_ms: 0
+      tick_cancel_latency_ms: 0
+
+      # 费用配置沿用原Bar启动项及现有默认值，不改变费率口径。
+      option_settlements: /workspace/data/temp_bomber1/dx1/data/daily/opt
+      future_settlements: /workspace/data/temp_bomber1/dx1/data/daily/fut
+      settlement_available_time: "16:00"
+      future_settlement_fee_per_contract: "0"
+
+      log_level: WARNING
+      report_dir: demos/08_option_vega/results/tick_backtest
+      no_tearsheet: true
+      require_fills: true
   
     live_recording:
       description: "DolphinDB实时分钟行情与DFS指数，只记录策略目标"

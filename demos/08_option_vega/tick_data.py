@@ -111,33 +111,54 @@ class SnapshotQuoteParser:
         return (ParsedEvent(DataType.QUOTE_TICK, instrument, quote),)
 
 
-def register_tick_sources(feed, manifest_path, instruments, start_day, end_day):
-    from bomber.framework.market.replay.readers.csv_reader import CsvReader
-    from bomber.framework.market.replay.readers.feather_reader import FeatherReader
-    path = Path(manifest_path).resolve()
-    raw = path.read_bytes()
-    doc = json.loads(raw)
-    if doc.get('version') != 1 or set(doc) - {'version', 'availability', 'columns', 'sources'}:
-        raise ValueError('Tick manifest须为version=1，仅接受availability/columns/sources')
-    parser = SnapshotQuoteParser(instruments, columns=doc.get('columns'),
-        availability=doc.get('availability'), start_day=start_day, end_day=end_day)
-    sources = doc.get('sources')
-    if not isinstance(sources, list) or not sources:
-        raise ValueError('Tick manifest.sources须为非空文件路径列表')
+def _tick_files(sources, base):
+    if not isinstance(sources, (list, tuple)) or not sources:
+        raise ValueError('tick_sources须为非空CSV/Feather文件或目录列表')
     files, seen = [], set()
     for source in sources:
-        if not isinstance(source, str):
-            raise ValueError('Tick sources每项须为CSV或Feather路径')
-        filename = Path(source)
-        filename = (path.parent / filename).resolve() if not filename.is_absolute() else filename.resolve()
-        if filename in seen or not filename.is_file():
-            raise ValueError(f'Tick文件重复或不存在: {filename}')
-        seen.add(filename)
-        reader = {'.csv': CsvReader, '.feather': FeatherReader}.get(filename.suffix.lower())
-        if reader is None:
-            raise ValueError(f'Tick仅支持CSV/Feather: {filename}')
+        if not isinstance(source, (str, Path)) or not str(source).strip():
+            raise ValueError('tick_sources每项须为CSV/Feather文件或目录路径')
+        path = Path(source).expanduser()
+        path = (base / path).resolve() if not path.is_absolute() else path.resolve()
+        if path.is_dir():
+            selected = sorted(p.resolve() for p in path.rglob('*')
+                              if p.is_file() and p.suffix.lower() in {'.csv', '.feather'})
+            if not selected:
+                raise ValueError(f'Tick目录没有CSV/Feather文件: {path}')
+        elif path.is_file() and path.suffix.lower() in {'.csv', '.feather'}:
+            selected = (path,)
+        else:
+            raise ValueError(f'Tick数据源不存在或不是CSV/Feather: {path}')
+        for filename in selected:
+            if filename not in seen:
+                files.append(filename)
+                seen.add(filename)
+    return files
+
+
+def register_tick_sources(feed, manifest_path, instruments, start_day, end_day, *,
+                          sources=None, availability='received'):
+    from bomber.framework.market.replay.readers.csv_reader import CsvReader
+    from bomber.framework.market.replay.readers.feather_reader import FeatherReader
+    identity, columns, base = {}, None, Path.cwd()
+    if manifest_path is not None:
+        if sources:
+            raise ValueError('tick_sources与旧tick_manifest不能同时配置')
+        path = Path(manifest_path).expanduser().resolve()
+        raw = path.read_bytes()
+        doc = json.loads(raw)
+        if doc.get('version') != 1 or set(doc) - {'version', 'availability', 'columns', 'sources'}:
+            raise ValueError('Tick manifest须为version=1，仅接受availability/columns/sources')
+        sources, availability, columns = doc.get('sources'), doc.get('availability'), doc.get('columns')
+        base = path.parent
+        identity = dict(manifest=str(path), sha256=hashlib.sha256(raw).hexdigest())
+    parser = SnapshotQuoteParser(instruments, columns=columns,
+        availability=availability, start_day=start_day, end_day=end_day)
+    files = []
+    for filename in _tick_files(sources, base):
+        reader = {'.csv': CsvReader, '.feather': FeatherReader}[filename.suffix.lower()]
         feed.add_source(filename, reader(), parser, 'tick')
         stat = filename.stat()
         files.append(dict(path=str(filename), size_bytes=stat.st_size, mtime_ns=stat.st_mtime_ns))
-    return dict(manifest=str(path), sha256=hashlib.sha256(raw).hexdigest(),
-        availability=parser.availability, files=files, data='CTP_L1_SNAPSHOTS_QUOTE_ONLY')
+    return dict(**identity, availability=parser.availability, columns=parser.columns,
+        files=files, data='CTP_L1_SNAPSHOTS_QUOTE_ONLY')
