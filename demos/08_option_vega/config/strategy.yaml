@@ -140,12 +140,14 @@ experiment_setups:
       require_fills: true
   
     # 与服务器z01 Live的当前参数对齐；不复用M5策略JSON，不改原Bar/Tick启动项。
-    # 比较重点为11月27日、11月30日、12月1日；期初持仓和历史中断尚须单独接续。
-    m1_live_compare_tick:
-      description: "MO与IM均M1信号、原始指数close，14:30选约，Tick算法执行"
+    # 比较11月27日、11月30日、12月1日；接续期初仓位，历史中断单独核对。
+    m5_live_compare_tick:
+      description: "MO M5、IM M1、原始指数M1，14:30选约，接续11月27日期初持仓"
       strategy_config: demos/08_option_vega/config/vega_tick_live_compare.json
+      comparison_initial_positions: demos/08_option_vega/config/tick_opening_20261127.json
+      comparison_retain_positions: true
       data_mode: prepared
-      # 此目录须具有option:MO:1-MINUTE及future:IM:1-MINUTE，只有M5时需另行准备M1快照。
+      # 使用现有option:MO:5-MINUTE及future:IM:1-MINUTE。
       prepared_root: /workspace/data/temp_bomber1/dx1/data/prepared
       prepared_verify: metadata
       opt_basic: /workspace/data/temp_bomber1/ctp/role/opt_basic.feather
@@ -154,7 +156,7 @@ experiment_setups:
       option_product: MO
       future_product: IM
       index_code: "000852"
-      option_bar_minutes: 1
+      option_bar_minutes: 5
       bar_timestamp: end
       options_bar_timestamp: end
       option_ohlc_policy: expand_range

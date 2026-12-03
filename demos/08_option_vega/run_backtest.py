@@ -413,6 +413,8 @@ def run_case(args):
     if tick_mode:
         from bomber.framework.trader.execution.simulation.algorithm import TickAlgorithmBackend
         backend_type = TickAlgorithmBackend
+        if getattr(args, 'comparison_initial_positions', None) is not None:
+            backend_type = import_module('demos.08_option_vega.tick_opening').backend_type()
     backend = backend_type("option-vega-sim", BacktestEngineConfig(
         trader_id=TraderId("OPTION-VEGA-001"), logging=LoggingConfig(log_level=args.log_level), run_analysis=True),
         execution_timing=getattr(args, "execution_timing", "native"), performance=performance)
@@ -525,8 +527,10 @@ def run_case(args):
             max_market_age_seconds=args.max_market_age_seconds,
             index_value_field=getattr(args, "index_value_field", None), performance=performance,
             replay_inputs=replay_inputs)
+        comparison_opening = (import_module('demos.08_option_vega.tick_opening').load_opening(args)
+            if tick_mode else None)
         strategy = OptionVegaStrategy("option-vega", config, contracts, future_rows, instruments,
-            args.index_code, calendar, days[-1], options_by_day, option_last_trade_times=last_trade_times,
+            args.index_code, calendar, None if comparison_opening else days[-1], options_by_day, option_last_trade_times=last_trade_times,
             future_last_trade_times=future_last_trade_times)
         strategy.performance = performance
         assemble_strategy(runner, strategy, feeds={"option-bars": feed}, execution=execution,
@@ -535,6 +539,9 @@ def run_case(args):
                     for key, item in all_ids.items()),
                 execution=tuple(ExecutionRoute(str(item), client.client_id, item) for item in instruments.values())))
         runner.strategy = strategy
+        if comparison_opening is not None:
+            import_module('demos.08_option_vega.tick_opening').prepare_opening(
+                backend, execution, strategy, comparison_opening)
         adapter = NautilusMarketFeedAdapter("option-vega-clock", feed, backend,
             tuple(MarketStreamBinding(item, DataType.BAR, bar_specs_by_key[key])
                 for key, item in instruments.items()) +
@@ -575,6 +582,9 @@ def run_case(args):
             remaining = {key: str(strategy.position(str(item))) for key, item in instruments.items()
                          if strategy.position(str(item)) or strategy.strategy_working_quantity(str(item))}
             errors = [str(value) for value in client.report_errors]
+            if comparison_opening is not None:
+                import_module('demos.08_option_vega.tick_opening').verify_closing(
+                    backend, positions, instruments, client.client_id, strategy.strategy_id)
             summary = {"market_source": "file", "market_config":
                 (getattr(args, "market_source_config", None) or MarketSourceConfig(source="file")).identity,
                 "requested": [str(args.start_day), str(args.end_day)],
@@ -614,6 +624,11 @@ def run_case(args):
                 "simulation": "NETTING/BAR/CONFIGURED_FEE/PREMIUM_PERCENT_MARGIN; OPTION_AND_INDEX_FUTURE_CASH_SETTLEMENT",
                 "backend": str(result.backend_result)}
             if tick_mode:
+                if comparison_opening is not None:
+                    summary['comparison_opening'] = comparison_opening
+                    summary['end_position_policy'] = 'retain_and_reconcile_no_forced_flatten'
+                    (output / 'opening_positions.json').write_text(
+                        json.dumps(comparison_opening, ensure_ascii=False, indent=2) + '\n')
                 summary['simulation'] = 'NETTING/BAR_SIGNAL/CTP_L1_QUOTE_MATCHING/NT_LIMIT_REPRICE'
                 summary['tick_execution'] = dict(source=tick_identity,
                     algorithm=client.runtime.snapshot_state()['config'],
@@ -630,7 +645,7 @@ def run_case(args):
                 json.dumps(parameters, ensure_ascii=False, indent=2, default=str) + "\n", encoding="utf-8")
             (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2, default=str) + "\n")
             print(f"frames={strategy.frames} entries={strategy.entry_decisions} orders={len(orders)} fills={len(fills)} 报表={output}")
-            if remaining or errors or not strategy.flatten_requested:
+            if errors or (comparison_opening is None and (remaining or not strategy.flatten_requested)):
                 raise RuntimeError(f"回测未安全结束：残留仓位/订单={remaining} 回报异常={errors}")
             if args.require_fills and fills.empty:
                 raise RuntimeError("要求成交，但没有成交；检查Vega预算、价格和选约条件")

@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "trading_day": "2026-11-27",
+  "source": "z01 Live 2026-11-26 fills.csv and ending positions.json; average prices are historical fills, not new trades",
+  "positions": [
+    {"instrument_id": "MO2612-C-5700.CFFEX", "quantity": "-3", "average_price": "124.2"},
+    {"instrument_id": "MO2612-C-5800.CFFEX", "quantity": "-3", "average_price": "94.2"},
+    {"instrument_id": "MO2612-C-5900.CFFEX", "quantity": "-3", "average_price": "70.6"},
+    {"instrument_id": "MO2612-C-6000.CFFEX", "quantity": "-3", "average_price": "54.2"},
+    {"instrument_id": "IM2612.CFFEX", "quantity": "2", "average_price": "5418.4"}
+  ]
+}

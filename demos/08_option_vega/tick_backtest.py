@@ -5,6 +5,10 @@ from pathlib import Path
 
 
 def add_arguments(parser):
+    parser.add_argument('--comparison-initial-positions', type=Path,
+        help='08 Tick对照专用期初快照；不读取Live检查点')
+    parser.add_argument('--comparison-retain-positions', action='store_true',
+        help='仅与对照期初快照同时使用；最后一天停止执行并保留持仓，不主动清仓')
     parser.add_argument('--execution-model', choices=('bar', 'tick'), default='bar',
         help='bar保留原回测；tick保持Bar信号并使用一档快照和Live限价算法')
     parser.add_argument('--tick-sources', type=Path, action='append',
@@ -26,6 +30,8 @@ def add_arguments(parser):
 
 
 def validate_arguments(args):
+    from .tick_opening import load_opening
+    load_opening(args)
     sources = getattr(args, 'tick_sources', None)
     if args.execution_model == 'bar':
         if args.tick_manifest is not None or sources:

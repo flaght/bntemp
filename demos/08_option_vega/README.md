@@ -1913,6 +1913,43 @@ python -m scripts.integration.options.recording --help
 准备失败明细在`<report-dir>/input_failed_*/input_issues.json`；运行后看本次summary中的failure及cleanup字段。`status=passed`表示该执行模式的验收通过，Recording通过不等于取得真实SimNow成交。
 
 
+## 11月27日期初持仓与z01 Live对照
+
+独立启动项`m5_live_compare_tick`仅运行08的离线Tick回测。MO信号保留M5，IM与原始指数
+close使用M1；`vega_tick_live_compare.json`使用14:30选约、20秒帧等待及服务器z01的预算、
+Delta档和风险参数。原`m5_index_blend`、`m5_index_blend_tick`和所有Live启动项保持原行为。
+
+`config/tick_opening_20261127.json`记录11月26日Live报告确认的期初归属：5700、5800、5900、
+6000认购各空3手，IM2612多2手。成本价格来自该日真实成交。装配同时接续中立账户、策略归属、
+目标数量及原生NETTING头寸，不生成初始化委托或成交回调；日期、重复合约、数量/价格精度、
+缺失路由等错误直接拒绝。快照文件及SHA256写入本次报告的`opening_positions.json`。
+
+该对照启动项在12月1日结束时撤销未完成执行并核验原生/归属数量、无在途单，保留仓位，
+不会为了回测收尾在14:50产生额外平仓。原回测仍按原规则主动清仓。
+`starting_balance`是模拟账户期初现金；此快照不重建历史资金流水、手续费及结算，不能将本次
+绩效当成Live累计收益。M5端点价格须与Live核对；历史断线、重启和算法版本差异另行分析。
+
+在服务器项目根目录先执行离线回归和原生验收（不连接CTP/DolphinDB）：
+
+```bash
+PYTHONPATH=. /workspace/worker/env/chs-live/bin/python -B -m unittest \
+  tests.test_option_tick_opening tests.test_option_tick_backtest \
+  tests.test_option_vega_backtest_data -v
+PYTHONPATH=. /workspace/worker/env/chs-live/bin/python -B tests/run_option_tick_opening_native.py
+```
+
+验收通过后运行真实历史数据：
+
+```bash
+/workspace/worker/env/chs-live/bin/python -u demos/08_option_vega/run_backtest.py \
+  --config-file demos/08_option_vega/config/strategy.yaml --config-id m5_live_compare_tick
+```
+
+数据路径仍放在`config/strategy.yaml`，Tick固定字段采用`event`时间口径，MO M5/IM M1
+读取现有prepared快照。需要这些历史合约在三日内的有效Tick报价，不以其他合约代替缺失报价。
+结果写入`results/live_compare_tick/MO/20261127-20261201/<run-id>`；对比`signals.csv`、
+`algorithm_events.jsonl`、`orders.csv`、`fills.csv`与`opening_positions.json`。
+
 ## 策略空仓后的维护
 
 期权与Hybrid共用公共CTP空仓维护流程。期权入口为`python -m demos.08_option_vega.reconcile_flat`，
