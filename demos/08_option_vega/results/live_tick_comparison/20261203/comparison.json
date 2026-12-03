@@ -1,0 +1,2754 @@
+{
+  "archive": "/Users/kerry/work/bomber1/pro/demos/08_option_vega/option-live-tick-compare-20261203.tar.gz",
+  "archive_sha256": "31de5e8f20cb4c1053a3cdace17f18247708252517f13b58e9c7c75d62d0e00a",
+  "timezone": "Asia/Shanghai",
+  "verdict": "NOT_EQUIVALENT_INPUTS_OR_LIFECYCLE",
+  "notes": [
+    "Actual-send metadata is a logical submission marker, not proven CTP wire-send time.",
+    "Live fill timestamps are local report timestamps; CTP trade date/time columns are empty.",
+    "Historical event metadata shows previous_order pricing on 2026-11-30 retry attempts.",
+    "Backtest has 23 attempt-one orders, all filled, with no cancel/retry/cooldown exercised.",
+    "The 2026-11-26 09:49:52.900 backtest option order carries a 2026-11-25 13:58 signal.",
+    "Starting 2026-11-26 avoids executing pending signals from earlier dates without Tick data.",
+    "Backtest forcibly flattens on its final day; Live reports carry positions onward."
+  ],
+  "backtest_configuration": {
+    "requested": [
+      "2026-11-20",
+      "2026-12-01"
+    ],
+    "actual": [
+      "2026-11-20",
+      "2026-12-01"
+    ],
+    "config": {
+      "nav": "40000000",
+      "vega_budget": 1.25,
+      "delta_targets": [
+        0.2,
+        0.25,
+        0.3,
+        0.35
+      ],
+      "option_slot": "13:58",
+      "hedge_slots": [
+        "10:00",
+        "11:00",
+        "13:30",
+        "14:00",
+        "14:55"
+      ],
+      "flatten_slot": "14:50",
+      "min_remaining_days": 5,
+      "close_remaining_days": 2,
+      "rate": 0.02,
+      "min_time_value": 5.0,
+      "max_market_age_seconds": 300,
+      "max_iv_age_seconds": 300,
+      "max_option_lots": 0,
+      "max_future_lots": 0,
+      "max_total_option_lots": 0,
+      "entry_quote_policy": "latest",
+      "index_signal_minutes": 5
+    },
+    "bar_specs": {
+      "option": {
+        "bar_spec": "5-MINUTE",
+        "timestamp_label": "end"
+      },
+      "future": {
+        "bar_spec": "1-MINUTE",
+        "timestamp_label": "end"
+      }
+    },
+    "index_feature": {
+      "backend": "file",
+      "path": "/workspace/worker/pj/Chrono/nautilus_trader_demo/pro/demos/feature/index-research-20261120-20261201-historical-v1/index-blend.csv",
+      "source": "file:/workspace/worker/pj/Chrono/nautilus_trader_demo/pro/demos/feature/index-research-20261120-20261201-historical-v1/index-blend.csv:98b5da5b1078fcb2a2323b4800fc41352fa65160bf3c2976d36b1aeee99c028e:f0de2c1efc9b6fed148f2d82209ad85acb969be5ebf8d07b71ce77fc15b79e59",
+      "dataset_id": "research.index.ma20_ma60.minute",
+      "schema_version": 1,
+      "schema_fingerprint": "d067cb08ad55b6b31b8299cc11dd1456d6bb542ca2c41e02656e47c33bab39b5",
+      "computation_version": "pandas-float64-sma20-sma60-half-row-window-v1:historical-research:delay-ns-1000000000:declaration:097dbc24b1431a80dde1e075caa5c3cd86f0b24056e7c1106fffb6d8b30195cf",
+      "value_field": "index_blend",
+      "alignment": "EXACT",
+      "records": 1877
+    },
+    "frame_wait_seconds": 5.0,
+    "prepared_dataset": {
+      "root": "/workspace/data/temp_bomber1/dx1/data/prepared",
+      "snapshot_id": "129343c39f144542b928482d79ff7179",
+      "manifest_sha256": "c0931add7e978c53a882dbcd8f7dea32740462e79ebb713a0165310a40ea3fe1",
+      "verification": "metadata"
+    }
+  },
+  "backtest_execution": {
+    "algorithm": {
+      "wait_seconds": 10.0,
+      "max_attempts": 3,
+      "retry_step_ticks": 1,
+      "cooldown_seconds": 180.0,
+      "initial_offset_ticks": 0
+    },
+    "events": "algorithm_events.jsonl",
+    "orders_submitted": 23,
+    "awaiting_quote": [],
+    "order_latency_ms": 0.0,
+    "cancel_latency_ms": 0.0,
+    "assumptions": "L1 snapshots; no inferred trades; no queue position; configured message latency"
+  },
+  "daily_comparison": [
+    {
+      "day": "20261126",
+      "live_order_count": 5,
+      "live_fill_records": 5,
+      "live_canceled_orders": 0,
+      "bt_order_count": 3,
+      "bt_fill_records": 3,
+      "live_end_positions": {
+        "IM2612.CFFEX": "2",
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3"
+      }
+    },
+    {
+      "day": "20261127",
+      "live_order_count": 1,
+      "live_fill_records": 1,
+      "live_canceled_orders": 0,
+      "bt_order_count": 4,
+      "bt_fill_records": 4,
+      "live_end_positions": {
+        "IM2612.CFFEX": "3",
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3"
+      }
+    },
+    {
+      "day": "20261130",
+      "live_order_count": 8,
+      "live_fill_records": 5,
+      "live_canceled_orders": 3,
+      "bt_order_count": 6,
+      "bt_fill_records": 6,
+      "live_end_positions": {
+        "IM2612.CFFEX": "6",
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3",
+        "MO2612-C-6500.CFFEX": "-2",
+        "MO2612-C-6600.CFFEX": "-5",
+        "MO2612-C-6800.CFFEX": "-3"
+      }
+    },
+    {
+      "day": "20261201",
+      "live_order_count": 7,
+      "live_fill_records": 7,
+      "live_canceled_orders": 0,
+      "bt_order_count": 10,
+      "bt_fill_records": 15,
+      "live_end_positions": {
+        "IM2612.CFFEX": "7",
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3",
+        "MO2612-C-6400.CFFEX": "-5",
+        "MO2612-C-6500.CFFEX": "-5",
+        "MO2612-C-6600.CFFEX": "-8",
+        "MO2612-C-6800.CFFEX": "-3"
+      }
+    }
+  ],
+  "tick_filename_coverage": [
+    {
+      "day": "20261126",
+      "traded_symbols": [
+        "IM2612",
+        "MO2612-C-5700",
+        "MO2612-C-5800",
+        "MO2612-C-5900",
+        "MO2612-C-6000"
+      ],
+      "absent_traded_symbols_from_manifest": [
+        "MO2612-C-5700",
+        "MO2612-C-5800",
+        "MO2612-C-5900",
+        "MO2612-C-6000"
+      ],
+      "absent_held_symbols_from_manifest": [
+        "MO2612-C-5700",
+        "MO2612-C-5800",
+        "MO2612-C-5900",
+        "MO2612-C-6000"
+      ],
+      "absent_last_entry_target_symbols_from_manifest": [],
+      "evidence": "Registered filename inventory only. Presence does not certify valid quotes or time coverage."
+    },
+    {
+      "day": "20261127",
+      "traded_symbols": [
+        "IM2612"
+      ],
+      "absent_traded_symbols_from_manifest": [],
+      "absent_held_symbols_from_manifest": [
+        "MO2612-C-5700",
+        "MO2612-C-5800",
+        "MO2612-C-5900",
+        "MO2612-C-6000"
+      ],
+      "absent_last_entry_target_symbols_from_manifest": [
+        "MO2612-C-6700",
+        "MO2612-C-6500",
+        "MO2612-C-6300"
+      ],
+      "evidence": "Registered filename inventory only. Presence does not certify valid quotes or time coverage."
+    },
+    {
+      "day": "20261130",
+      "traded_symbols": [
+        "IM2612",
+        "MO2612-C-6500",
+        "MO2612-C-6600",
+        "MO2612-C-6800"
+      ],
+      "absent_traded_symbols_from_manifest": [
+        "MO2612-C-6500"
+      ],
+      "absent_held_symbols_from_manifest": [
+        "MO2612-C-5700",
+        "MO2612-C-5800",
+        "MO2612-C-5900",
+        "MO2612-C-6000",
+        "MO2612-C-6500"
+      ],
+      "absent_last_entry_target_symbols_from_manifest": [],
+      "evidence": "Registered filename inventory only. Presence does not certify valid quotes or time coverage."
+    },
+    {
+      "day": "20261201",
+      "traded_symbols": [
+        "IM2612",
+        "MO2612-C-6400",
+        "MO2612-C-6500",
+        "MO2612-C-6600"
+      ],
+      "absent_traded_symbols_from_manifest": [
+        "MO2612-C-6500"
+      ],
+      "absent_held_symbols_from_manifest": [
+        "MO2612-C-5700",
+        "MO2612-C-5800",
+        "MO2612-C-5900",
+        "MO2612-C-6000",
+        "MO2612-C-6500"
+      ],
+      "absent_last_entry_target_symbols_from_manifest": [],
+      "evidence": "Registered filename inventory only. Presence does not certify valid quotes or time coverage."
+    }
+  ],
+  "live_rebalance_signals": [
+    {
+      "day": "20261126",
+      "signal_time": "2026-11-26T13:58:00.000000000+08:00",
+      "request_time": "2026-11-26T13:58:20.480887589+08:00",
+      "targets": {
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3"
+      },
+      "run_id": "1795671344825247638"
+    },
+    {
+      "day": "20261127",
+      "signal_time": "2026-11-27T13:30:00.000000000+08:00",
+      "request_time": "2026-11-27T13:30:20.814453348+08:00",
+      "targets": {
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3",
+        "IM2612.CFFEX": "3"
+      },
+      "run_id": "1795755003080659241"
+    },
+    {
+      "day": "20261130",
+      "signal_time": "2026-11-30T10:00:00.000000000+08:00",
+      "request_time": "2026-11-30T10:00:20.523119558+08:00",
+      "targets": {
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3",
+        "IM2612.CFFEX": "4"
+      },
+      "run_id": "1796002187165755377"
+    },
+    {
+      "day": "20261130",
+      "signal_time": "2026-11-30T14:00:00.000000000+08:00",
+      "request_time": "2026-11-30T14:00:20.595088562+08:00",
+      "targets": {
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3",
+        "IM2612.CFFEX": "5"
+      },
+      "run_id": "1796014205400438874"
+    },
+    {
+      "day": "20261130",
+      "signal_time": "2026-11-30T14:30:00.000000000+08:00",
+      "request_time": "2026-11-30T14:30:20.932353321+08:00",
+      "targets": {
+        "MO2612-C-6600.CFFEX": "-5",
+        "MO2612-C-6800.CFFEX": "-3",
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3",
+        "MO2612-C-6500.CFFEX": "-2",
+        "IM2612.CFFEX": "4"
+      },
+      "run_id": "1796014205400438874"
+    },
+    {
+      "day": "20261201",
+      "signal_time": "2026-12-01T10:00:00.000000000+08:00",
+      "request_time": "2026-12-01T10:00:20.794254939+08:00",
+      "targets": {
+        "MO2612-C-6600.CFFEX": "-5",
+        "MO2612-C-6800.CFFEX": "-3",
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3",
+        "MO2612-C-6500.CFFEX": "-2",
+        "IM2612.CFFEX": "5"
+      },
+      "run_id": "1796088529463729393"
+    },
+    {
+      "day": "20261201",
+      "signal_time": "2026-12-01T11:00:00.000000000+08:00",
+      "request_time": "2026-12-01T11:00:21.054843666+08:00",
+      "targets": {
+        "MO2612-C-6600.CFFEX": "-5",
+        "MO2612-C-6800.CFFEX": "-3",
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3",
+        "MO2612-C-6500.CFFEX": "-2",
+        "IM2612.CFFEX": "6"
+      },
+      "run_id": "1796092333511455717"
+    },
+    {
+      "day": "20261201",
+      "signal_time": "2026-12-01T13:30:00.000000000+08:00",
+      "request_time": "2026-12-01T13:30:21.441082035+08:00",
+      "targets": {
+        "MO2612-C-6600.CFFEX": "-5",
+        "MO2612-C-6800.CFFEX": "-3",
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3",
+        "MO2612-C-6500.CFFEX": "-2",
+        "IM2612.CFFEX": "5"
+      },
+      "run_id": "1796100605417000300"
+    },
+    {
+      "day": "20261201",
+      "signal_time": "2026-12-01T14:30:00.000000000+08:00",
+      "request_time": "2026-12-01T14:30:21.404161600+08:00",
+      "targets": {
+        "MO2612-C-6400.CFFEX": "-5",
+        "MO2612-C-6600.CFFEX": "-8",
+        "MO2612-C-6800.CFFEX": "-3",
+        "MO2612-C-5700.CFFEX": "-3",
+        "MO2612-C-5800.CFFEX": "-3",
+        "MO2612-C-5900.CFFEX": "-3",
+        "MO2612-C-6000.CFFEX": "-3",
+        "MO2612-C-6500.CFFEX": "-5",
+        "IM2612.CFFEX": "5"
+      },
+      "run_id": "1796100605417000300"
+    }
+  ],
+  "live_orders": [
+    {
+      "day": "20261126",
+      "order_id": "CTP-9999-097563-20261126-11",
+      "instrument": "MO2612-C-5700.CFFEX",
+      "side": "SELL",
+      "quantity": "3",
+      "signal_ns": 1795672680000000000,
+      "signal_time": "2026-11-26T13:58:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1795672700633936115,
+      "send_marker_time": "2026-11-26T13:58:20.633936115+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-11-26T13:58:21.201376617+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "124.2",
+        "offset_ticks": 0,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "124.2",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-26T13:58:21.201376617+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-11-26T13:58:21.388881034+08:00",
+          "cumulative_filled": "3"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261126/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261126/events.txt",
+        "metadata_line": 1
+      },
+      "fill_records": 1,
+      "filled_quantity": "3",
+      "fill_vwap": "124.2",
+      "first_fill_time": "2026-11-26T13:58:21.388881034+08:00",
+      "last_fill_time": "2026-11-26T13:58:21.388881034+08:00"
+    },
+    {
+      "day": "20261126",
+      "order_id": "CTP-9999-097563-20261126-12",
+      "instrument": "MO2612-C-5800.CFFEX",
+      "side": "SELL",
+      "quantity": "3",
+      "signal_ns": 1795672680000000000,
+      "signal_time": "2026-11-26T13:58:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1795672700633936115,
+      "send_marker_time": "2026-11-26T13:58:20.633936115+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-11-26T13:58:21.487939994+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "94.2",
+        "offset_ticks": 0,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "94.2",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-26T13:58:21.487939994+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-11-26T13:58:21.574382926+08:00",
+          "cumulative_filled": "3"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261126/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261126/events.txt",
+        "metadata_line": 4
+      },
+      "fill_records": 1,
+      "filled_quantity": "3",
+      "fill_vwap": "94.2",
+      "first_fill_time": "2026-11-26T13:58:21.574382926+08:00",
+      "last_fill_time": "2026-11-26T13:58:21.574382926+08:00"
+    },
+    {
+      "day": "20261126",
+      "order_id": "CTP-9999-097563-20261126-13",
+      "instrument": "MO2612-C-5900.CFFEX",
+      "side": "SELL",
+      "quantity": "3",
+      "signal_ns": 1795672680000000000,
+      "signal_time": "2026-11-26T13:58:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1795672700633936115,
+      "send_marker_time": "2026-11-26T13:58:20.633936115+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-11-26T13:58:21.667116246+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "70.6",
+        "offset_ticks": 0,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "70.6",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-26T13:58:21.667116246+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-11-26T13:58:21.756090837+08:00",
+          "cumulative_filled": "3"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261126/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261126/events.txt",
+        "metadata_line": 7
+      },
+      "fill_records": 1,
+      "filled_quantity": "3",
+      "fill_vwap": "70.6",
+      "first_fill_time": "2026-11-26T13:58:21.756090837+08:00",
+      "last_fill_time": "2026-11-26T13:58:21.756090837+08:00"
+    },
+    {
+      "day": "20261126",
+      "order_id": "CTP-9999-097563-20261126-14",
+      "instrument": "MO2612-C-6000.CFFEX",
+      "side": "SELL",
+      "quantity": "3",
+      "signal_ns": 1795672680000000000,
+      "signal_time": "2026-11-26T13:58:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1795672700633936115,
+      "send_marker_time": "2026-11-26T13:58:20.633936115+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-11-26T13:58:21.851985382+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "54.2",
+        "offset_ticks": 0,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "54.2",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-26T13:58:21.851985382+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-11-26T13:58:21.953677934+08:00",
+          "cumulative_filled": "3"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261126/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261126/events.txt",
+        "metadata_line": 10
+      },
+      "fill_records": 1,
+      "filled_quantity": "3",
+      "fill_vwap": "54.2",
+      "first_fill_time": "2026-11-26T13:58:21.953677934+08:00",
+      "last_fill_time": "2026-11-26T13:58:21.953677934+08:00"
+    },
+    {
+      "day": "20261126",
+      "order_id": "CTP-9999-097563-20261126-15",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "2",
+      "signal_ns": 1795672701388881034,
+      "signal_time": "2026-11-26T13:58:21.388881034+08:00",
+      "action": "OPTION_FILL_HEDGE",
+      "send_marker_ns": 1795672702385653305,
+      "send_marker_time": "2026-11-26T13:58:22.385653305+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-11-26T13:58:22.863329296+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "5419.2",
+        "offset_ticks": 0,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "5419.2",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-26T13:58:22.863329296+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-11-26T13:58:22.959175841+08:00",
+          "cumulative_filled": "2"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261126/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261126/events.txt",
+        "metadata_line": 13
+      },
+      "fill_records": 1,
+      "filled_quantity": "2",
+      "fill_vwap": "5418.4",
+      "first_fill_time": "2026-11-26T13:58:22.959175841+08:00",
+      "last_fill_time": "2026-11-26T13:58:22.959175841+08:00"
+    },
+    {
+      "day": "20261127",
+      "order_id": "CTP-9999-097563-20261127-16",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1795757400000000000,
+      "signal_time": "2026-11-27T13:30:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1795757421065562060,
+      "send_marker_time": "2026-11-27T13:30:21.065562060+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-11-27T13:30:21.352074884+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "5939.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "5939.8",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-27T13:30:21.352074884+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-11-27T13:30:21.554056247+08:00",
+          "cumulative_filled": "1"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261127/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261127/events.txt",
+        "metadata_line": 1
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "5938.6",
+      "first_fill_time": "2026-11-27T13:30:21.554056247+08:00",
+      "last_fill_time": "2026-11-27T13:30:21.554056247+08:00"
+    },
+    {
+      "day": "20261130",
+      "order_id": "CTP-9999-097563-20261130-17",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1796004000000000000,
+      "signal_time": "2026-11-30T10:00:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796004020739579852,
+      "send_marker_time": "2026-11-30T10:00:20.739579852+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-11-30T10:00:21.043775138+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "6075.0",
+        "offset_ticks": 0,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "6075.0",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-30T10:00:21.043775138+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-11-30T10:00:21.366039209+08:00",
+          "cumulative_filled": "1"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/events.txt",
+        "metadata_line": 1
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "6074.6",
+      "first_fill_time": "2026-11-30T10:00:21.366039209+08:00",
+      "last_fill_time": "2026-11-30T10:00:21.366039209+08:00"
+    },
+    {
+      "day": "20261130",
+      "order_id": "CTP-9999-097563-20261130-18",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1796018400000000000,
+      "signal_time": "2026-11-30T14:00:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796018421226056164,
+      "send_marker_time": "2026-11-30T14:00:21.226056164+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-11-30T14:00:21.951357797+08:00",
+      "status": "CANCELED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "6206.0",
+        "offset_ticks": 0,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "6206.0",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-30T14:00:21.951357797+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "CANCELED",
+          "time": "2026-11-30T14:00:32.973819745+08:00",
+          "cumulative_filled": "0"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/events.txt",
+        "metadata_line": 4
+      },
+      "fill_records": 0,
+      "filled_quantity": "0",
+      "fill_vwap": null,
+      "first_fill_time": null,
+      "last_fill_time": null
+    },
+    {
+      "day": "20261130",
+      "order_id": "CTP-9999-097563-20261130-19",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1796018400000000000,
+      "signal_time": "2026-11-30T14:00:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796018433429399427,
+      "send_marker_time": "2026-11-30T14:00:33.429399427+08:00",
+      "attempt": 2,
+      "first_accepted_time": "2026-11-30T14:00:33.768192819+08:00",
+      "status": "CANCELED",
+      "pricing": {
+        "source": "previous_order",
+        "reference_price": "6206.0",
+        "offset_ticks": 1,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "6206.2",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-30T14:00:33.768192819+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "CANCELED",
+          "time": "2026-11-30T14:00:43.833675260+08:00",
+          "cumulative_filled": "0"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/events.txt",
+        "metadata_line": 6
+      },
+      "fill_records": 0,
+      "filled_quantity": "0",
+      "fill_vwap": null,
+      "first_fill_time": null,
+      "last_fill_time": null
+    },
+    {
+      "day": "20261130",
+      "order_id": "CTP-9999-097563-20261130-20",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1796018400000000000,
+      "signal_time": "2026-11-30T14:00:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796018444295783989,
+      "send_marker_time": "2026-11-30T14:00:44.295783989+08:00",
+      "attempt": 3,
+      "first_accepted_time": "2026-11-30T14:00:45.843135769+08:00",
+      "status": "CANCELED",
+      "pricing": {
+        "source": "previous_order",
+        "reference_price": "6206.2",
+        "offset_ticks": 1,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "6206.4",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-30T14:00:45.843135769+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "CANCELED",
+          "time": "2026-11-30T14:00:55.947038847+08:00",
+          "cumulative_filled": "0"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/events.txt",
+        "metadata_line": 8
+      },
+      "fill_records": 0,
+      "filled_quantity": "0",
+      "fill_vwap": null,
+      "first_fill_time": null,
+      "last_fill_time": null
+    },
+    {
+      "day": "20261130",
+      "order_id": "CTP-9999-097563-20261130-21",
+      "instrument": "MO2612-C-6500.CFFEX",
+      "side": "SELL",
+      "quantity": "2",
+      "signal_ns": 1796020200000000000,
+      "signal_time": "2026-11-30T14:30:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796020221373413457,
+      "send_marker_time": "2026-11-30T14:30:21.373413457+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-11-30T14:30:22.421927015+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "113.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "113.8",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-30T14:30:22.421927015+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-11-30T14:30:23.104584005+08:00",
+          "cumulative_filled": "2"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/events.txt",
+        "metadata_line": 10
+      },
+      "fill_records": 1,
+      "filled_quantity": "2",
+      "fill_vwap": "113.8",
+      "first_fill_time": "2026-11-30T14:30:23.104584005+08:00",
+      "last_fill_time": "2026-11-30T14:30:23.104584005+08:00"
+    },
+    {
+      "day": "20261130",
+      "order_id": "CTP-9999-097563-20261130-22",
+      "instrument": "MO2612-C-6600.CFFEX",
+      "side": "SELL",
+      "quantity": "5",
+      "signal_ns": 1796020200000000000,
+      "signal_time": "2026-11-30T14:30:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796020221373413457,
+      "send_marker_time": "2026-11-30T14:30:21.373413457+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-11-30T14:30:23.348402859+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "89.0",
+        "offset_ticks": 0,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "89.0",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-30T14:30:23.348402859+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-11-30T14:30:23.609296203+08:00",
+          "cumulative_filled": "5"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/events.txt",
+        "metadata_line": 13
+      },
+      "fill_records": 1,
+      "filled_quantity": "5",
+      "fill_vwap": "89.0",
+      "first_fill_time": "2026-11-30T14:30:23.609296203+08:00",
+      "last_fill_time": "2026-11-30T14:30:23.609296203+08:00"
+    },
+    {
+      "day": "20261130",
+      "order_id": "CTP-9999-097563-20261130-23",
+      "instrument": "MO2612-C-6800.CFFEX",
+      "side": "SELL",
+      "quantity": "3",
+      "signal_ns": 1796020200000000000,
+      "signal_time": "2026-11-30T14:30:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796020221373413457,
+      "send_marker_time": "2026-11-30T14:30:21.373413457+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-11-30T14:30:23.839844199+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "54.0",
+        "offset_ticks": 0,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "54.0",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-30T14:30:23.839844199+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-11-30T14:30:24.757242246+08:00",
+          "cumulative_filled": "3"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/events.txt",
+        "metadata_line": 16
+      },
+      "fill_records": 1,
+      "filled_quantity": "3",
+      "fill_vwap": "54.0",
+      "first_fill_time": "2026-11-30T14:30:24.757242246+08:00",
+      "last_fill_time": "2026-11-30T14:30:24.757242246+08:00"
+    },
+    {
+      "day": "20261130",
+      "order_id": "CTP-9999-097563-20261130-24",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "2",
+      "signal_ns": 1796020223104584005,
+      "signal_time": "2026-11-30T14:30:23.104584005+08:00",
+      "action": "OPTION_FILL_HEDGE",
+      "send_marker_ns": 1796020224750032391,
+      "send_marker_time": "2026-11-30T14:30:24.750032391+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-11-30T14:30:25.674399330+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "6248.0",
+        "offset_ticks": 0,
+        "tick_size": "0.2"
+      },
+      "limit_price_from_metadata": "6248.0",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-11-30T14:30:25.674399330+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-11-30T14:30:26.010742620+08:00",
+          "cumulative_filled": "2"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261130/events.txt",
+        "metadata_line": 19
+      },
+      "fill_records": 1,
+      "filled_quantity": "2",
+      "fill_vwap": "6246.0",
+      "first_fill_time": "2026-11-30T14:30:26.010742620+08:00",
+      "last_fill_time": "2026-11-30T14:30:26.010742620+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "CTP-9999-097563-20261201-25",
+      "instrument": "IM2612.CFFEX",
+      "side": "SELL",
+      "quantity": "1",
+      "signal_ns": 1796090400000000000,
+      "signal_time": "2026-12-01T10:00:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796090421342646663,
+      "send_marker_time": "2026-12-01T10:00:21.342646663+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-12-01T10:00:21.881069981+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "6174.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796090421200000000,
+        "reference_read_ns": 1796090421397837607
+      },
+      "limit_price_from_metadata": "6174.8",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-12-01T10:00:21.881069981+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-12-01T10:00:22.485509392+08:00",
+          "cumulative_filled": "1"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/events.txt",
+        "metadata_line": 1
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "6174.8",
+      "first_fill_time": "2026-12-01T10:00:22.485509392+08:00",
+      "last_fill_time": "2026-12-01T10:00:22.485509392+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "CTP-9999-097563-20261201-26",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1796094000000000000,
+      "signal_time": "2026-12-01T11:00:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796094021545058996,
+      "send_marker_time": "2026-12-01T11:00:21.545058996+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-12-01T11:00:22.130851540+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "6195.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796094021200000000,
+        "reference_read_ns": 1796094021606955344
+      },
+      "limit_price_from_metadata": "6195.8",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-12-01T11:00:22.130851540+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-12-01T11:00:22.616026115+08:00",
+          "cumulative_filled": "1"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/events.txt",
+        "metadata_line": 4
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "6195.8",
+      "first_fill_time": "2026-12-01T11:00:22.616026115+08:00",
+      "last_fill_time": "2026-12-01T11:00:22.616026115+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "CTP-9999-097563-20261201-27",
+      "instrument": "IM2612.CFFEX",
+      "side": "SELL",
+      "quantity": "1",
+      "signal_ns": 1796103000000000000,
+      "signal_time": "2026-12-01T13:30:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796103021792597824,
+      "send_marker_time": "2026-12-01T13:30:21.792597824+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-12-01T13:30:22.595579921+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "6144.6",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796103021700000000,
+        "reference_read_ns": 1796103021849889543
+      },
+      "limit_price_from_metadata": "6144.6",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-12-01T13:30:22.595579921+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-12-01T13:30:23.405731735+08:00",
+          "cumulative_filled": "1"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/events.txt",
+        "metadata_line": 7
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "6144.6",
+      "first_fill_time": "2026-12-01T13:30:23.405731735+08:00",
+      "last_fill_time": "2026-12-01T13:30:23.405731735+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "CTP-9999-097563-20261201-28",
+      "instrument": "MO2612-C-6400.CFFEX",
+      "side": "SELL",
+      "quantity": "5",
+      "signal_ns": 1796106600000000000,
+      "signal_time": "2026-12-01T14:30:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796106621792135248,
+      "send_marker_time": "2026-12-01T14:30:21.792135248+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-12-01T14:30:22.995710193+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "93.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796106621700000000,
+        "reference_read_ns": 1796106621853921866
+      },
+      "limit_price_from_metadata": "93.8",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-12-01T14:30:22.995710193+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-12-01T14:30:24.228430834+08:00",
+          "cumulative_filled": "5"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/events.txt",
+        "metadata_line": 10
+      },
+      "fill_records": 1,
+      "filled_quantity": "5",
+      "fill_vwap": "93.8",
+      "first_fill_time": "2026-12-01T14:30:24.228430834+08:00",
+      "last_fill_time": "2026-12-01T14:30:24.228430834+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "CTP-9999-097563-20261201-29",
+      "instrument": "MO2612-C-6500.CFFEX",
+      "side": "SELL",
+      "quantity": "3",
+      "signal_ns": 1796106600000000000,
+      "signal_time": "2026-12-01T14:30:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796106621792135248,
+      "send_marker_time": "2026-12-01T14:30:21.792135248+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-12-01T14:30:23.366563172+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "69.6",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796106621700000000,
+        "reference_read_ns": 1796106621853967835
+      },
+      "limit_price_from_metadata": "69.6",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-12-01T14:30:23.366563172+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-12-01T14:30:23.793557667+08:00",
+          "cumulative_filled": "3"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/events.txt",
+        "metadata_line": 11
+      },
+      "fill_records": 1,
+      "filled_quantity": "3",
+      "fill_vwap": "69.6",
+      "first_fill_time": "2026-12-01T14:30:23.793557667+08:00",
+      "last_fill_time": "2026-12-01T14:30:23.793557667+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "CTP-9999-097563-20261201-30",
+      "instrument": "MO2612-C-6600.CFFEX",
+      "side": "SELL",
+      "quantity": "3",
+      "signal_ns": 1796106600000000000,
+      "signal_time": "2026-12-01T14:30:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796106621792135248,
+      "send_marker_time": "2026-12-01T14:30:21.792135248+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-12-01T14:30:24.017000424+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "50.6",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796106621700000000,
+        "reference_read_ns": 1796106621853992934
+      },
+      "limit_price_from_metadata": "50.6",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-12-01T14:30:24.017000424+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-12-01T14:30:26.507354781+08:00",
+          "cumulative_filled": "3"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/events.txt",
+        "metadata_line": 14
+      },
+      "fill_records": 1,
+      "filled_quantity": "3",
+      "fill_vwap": "50.6",
+      "first_fill_time": "2026-12-01T14:30:26.507354781+08:00",
+      "last_fill_time": "2026-12-01T14:30:26.507354781+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "CTP-9999-097563-20261201-31",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "2",
+      "signal_ns": 1796106623793557667,
+      "signal_time": "2026-12-01T14:30:23.793557667+08:00",
+      "action": "OPTION_FILL_HEDGE",
+      "send_marker_ns": 1796106625228646870,
+      "send_marker_time": "2026-12-01T14:30:25.228646870+08:00",
+      "attempt": 1,
+      "first_accepted_time": "2026-12-01T14:30:25.803897593+08:00",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "6167.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796106624700000000,
+        "reference_read_ns": 1796106625293099147
+      },
+      "limit_price_from_metadata": "6167.8",
+      "status_times": [
+        {
+          "status": "ACCEPTED",
+          "time": "2026-12-01T14:30:25.803897593+08:00",
+          "cumulative_filled": "0"
+        },
+        {
+          "status": "FILLED",
+          "time": "2026-12-01T14:30:26.020895475+08:00",
+          "cumulative_filled": "2"
+        }
+      ],
+      "source": {
+        "orders": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/orders.csv",
+        "metadata": "demos/z01_08_option_vega/results/direct/option-vega-z01-20261201/events.txt",
+        "metadata_line": 17
+      },
+      "fill_records": 1,
+      "filled_quantity": "2",
+      "fill_vwap": "6167.6",
+      "first_fill_time": "2026-12-01T14:30:26.020895475+08:00",
+      "last_fill_time": "2026-12-01T14:30:26.020895475+08:00"
+    }
+  ],
+  "backtest_orders": [
+    {
+      "day": "20261126",
+      "order_id": "O-20261126-014952-001-000-1",
+      "instrument": "MO2612-C-6200.CFFEX",
+      "side": "SELL",
+      "quantity": "8",
+      "signal_ns": 1795586280000000000,
+      "signal_time": "2026-11-25T13:58:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1795657792900000000,
+      "send_marker_time": "2026-11-26T09:49:52.900000000+08:00",
+      "attempt": 1,
+      "limit_price": "35.8",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "35.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1795657792900000000,
+        "reference_read_ns": 1795657792900000000
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "8",
+      "fill_vwap": "35.8",
+      "first_fill_time": "2026-11-26T09:49:52.900000000+08:00",
+      "last_fill_time": "2026-11-26T09:49:52.900000000+08:00"
+    },
+    {
+      "day": "20261126",
+      "order_id": "O-20261126-014952-001-000-2",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1795657792900000000,
+      "signal_time": "2026-11-26T09:49:52.900000000+08:00",
+      "action": "OPTION_FILL_HEDGE",
+      "send_marker_ns": 1795657792900000000,
+      "send_marker_time": "2026-11-26T09:49:52.900000000+08:00",
+      "attempt": 1,
+      "limit_price": "5499.8",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "5499.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1795657792900000000,
+        "reference_read_ns": 1795657792900000000
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "5499.8",
+      "first_fill_time": "2026-11-26T09:49:52.900000000+08:00",
+      "last_fill_time": "2026-11-26T09:49:52.900000000+08:00"
+    },
+    {
+      "day": "20261126",
+      "order_id": "O-20261126-060005-001-000-3",
+      "instrument": "IM2612.CFFEX",
+      "side": "SELL",
+      "quantity": "1",
+      "signal_ns": 1795672800000000000,
+      "signal_time": "2026-11-26T14:00:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1795672805000000001,
+      "send_marker_time": "2026-11-26T14:00:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "5426.4",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "5426.4",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1795672804900000000,
+        "reference_read_ns": 1795672805000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "5426.4",
+      "first_fill_time": "2026-11-26T14:00:05.000000001+08:00",
+      "last_fill_time": "2026-11-26T14:00:05.000000001+08:00"
+    },
+    {
+      "day": "20261127",
+      "order_id": "O-20261127-020005-001-000-4",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1795744800000000000,
+      "signal_time": "2026-11-27T10:00:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1795744805000000001,
+      "send_marker_time": "2026-11-27T10:00:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "5557.0",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "5557",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1795744804700000000,
+        "reference_read_ns": 1795744805000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "5557.0",
+      "first_fill_time": "2026-11-27T10:00:05.000000001+08:00",
+      "last_fill_time": "2026-11-27T10:00:05.000000001+08:00"
+    },
+    {
+      "day": "20261127",
+      "order_id": "O-20261127-055805-001-000-5",
+      "instrument": "MO2612-C-6600.CFFEX",
+      "side": "SELL",
+      "quantity": "3",
+      "signal_ns": 1795759080000000000,
+      "signal_time": "2026-11-27T13:58:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1795759085000000001,
+      "send_marker_time": "2026-11-27T13:58:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "72.0",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "72",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1795759083700000000,
+        "reference_read_ns": 1795759085000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "3",
+      "fill_vwap": "72.0",
+      "first_fill_time": "2026-11-27T13:58:05.000000001+08:00",
+      "last_fill_time": "2026-11-27T13:58:05.000000001+08:00"
+    },
+    {
+      "day": "20261127",
+      "order_id": "O-20261127-055805-001-000-6",
+      "instrument": "MO2612-C-6200.CFFEX",
+      "side": "SELL",
+      "quantity": "2",
+      "signal_ns": 1795759080000000000,
+      "signal_time": "2026-11-27T13:58:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1795759085000000001,
+      "send_marker_time": "2026-11-27T13:58:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "156.2",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "156.2",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1795759084700000000,
+        "reference_read_ns": 1795759085000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "2",
+      "fill_vwap": "156.2",
+      "first_fill_time": "2026-11-27T13:58:05.000000001+08:00",
+      "last_fill_time": "2026-11-27T13:58:05.000000001+08:00"
+    },
+    {
+      "day": "20261127",
+      "order_id": "O-20261127-060847-001-000-7",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1795759085000000001,
+      "signal_time": "2026-11-27T13:58:05.000000001+08:00",
+      "action": "OPTION_FILL_HEDGE",
+      "send_marker_ns": 1795759727700000000,
+      "send_marker_time": "2026-11-27T14:08:47.700000000+08:00",
+      "attempt": 1,
+      "limit_price": "5959.0",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "5959",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1795759727700000000,
+        "reference_read_ns": 1795759727700000000
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "5959.0",
+      "first_fill_time": "2026-11-27T14:08:47.700000000+08:00",
+      "last_fill_time": "2026-11-27T14:08:47.700000000+08:00"
+    },
+    {
+      "day": "20261130",
+      "order_id": "O-20261130-020005-001-000-8",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1796004000000000000,
+      "signal_time": "2026-11-30T10:00:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796004005000000001,
+      "send_marker_time": "2026-11-30T10:00:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "6075.4",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "6075.4",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796004004800000000,
+        "reference_read_ns": 1796004005000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "6075.4",
+      "first_fill_time": "2026-11-30T10:00:05.000000001+08:00",
+      "last_fill_time": "2026-11-30T10:00:05.000000001+08:00"
+    },
+    {
+      "day": "20261130",
+      "order_id": "O-20261130-030005-001-000-9",
+      "instrument": "IM2612.CFFEX",
+      "side": "SELL",
+      "quantity": "1",
+      "signal_ns": 1796007600000000000,
+      "signal_time": "2026-11-30T11:00:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796007605000000001,
+      "send_marker_time": "2026-11-30T11:00:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "6084.8",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "6084.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796007604800000000,
+        "reference_read_ns": 1796007605000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "6084.8",
+      "first_fill_time": "2026-11-30T11:00:05.000000001+08:00",
+      "last_fill_time": "2026-11-30T11:00:05.000000001+08:00"
+    },
+    {
+      "day": "20261130",
+      "order_id": "O-20261130-053005-001-000-10",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1796016600000000000,
+      "signal_time": "2026-11-30T13:30:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796016605000000001,
+      "send_marker_time": "2026-11-30T13:30:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "6155.0",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "6155",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796016604800000000,
+        "reference_read_ns": 1796016605000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "6155.0",
+      "first_fill_time": "2026-11-30T13:30:05.000000001+08:00",
+      "last_fill_time": "2026-11-30T13:30:05.000000001+08:00"
+    },
+    {
+      "day": "20261130",
+      "order_id": "O-20261130-055805-001-000-11",
+      "instrument": "MO2612-C-6600.CFFEX",
+      "side": "SELL",
+      "quantity": "3",
+      "signal_ns": 1796018280000000000,
+      "signal_time": "2026-11-30T13:58:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796018285000000001,
+      "send_marker_time": "2026-11-30T13:58:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "81.4",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "81.4",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796018284800000000,
+        "reference_read_ns": 1796018285000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "3",
+      "fill_vwap": "81.4",
+      "first_fill_time": "2026-11-30T13:58:05.000000001+08:00",
+      "last_fill_time": "2026-11-30T13:58:05.000000001+08:00"
+    },
+    {
+      "day": "20261130",
+      "order_id": "O-20261130-055805-001-000-12",
+      "instrument": "MO2612-C-6400.CFFEX",
+      "side": "SELL",
+      "quantity": "2",
+      "signal_ns": 1796018280000000000,
+      "signal_time": "2026-11-30T13:58:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796018285000000001,
+      "send_marker_time": "2026-11-30T13:58:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "130.0",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "130",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796018284800000000,
+        "reference_read_ns": 1796018285000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "2",
+      "fill_vwap": "130.0",
+      "first_fill_time": "2026-11-30T13:58:05.000000001+08:00",
+      "last_fill_time": "2026-11-30T13:58:05.000000001+08:00"
+    },
+    {
+      "day": "20261130",
+      "order_id": "O-20261130-055805-001-000-13",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1796018285000000001,
+      "signal_time": "2026-11-30T13:58:05.000000001+08:00",
+      "action": "OPTION_FILL_HEDGE",
+      "send_marker_ns": 1796018285000000001,
+      "send_marker_time": "2026-11-30T13:58:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "6182.4",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "6182.4",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796018284800000000,
+        "reference_read_ns": 1796018285000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "6182.4",
+      "first_fill_time": "2026-11-30T13:58:05.000000001+08:00",
+      "last_fill_time": "2026-11-30T13:58:05.000000001+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "O-20261201-020005-001-000-14",
+      "instrument": "IM2612.CFFEX",
+      "side": "SELL",
+      "quantity": "1",
+      "signal_ns": 1796090400000000000,
+      "signal_time": "2026-12-01T10:00:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796090405000000001,
+      "send_marker_time": "2026-12-01T10:00:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "6165.0",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "6165",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796090404700000000,
+        "reference_read_ns": 1796090405000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "6165.0",
+      "first_fill_time": "2026-12-01T10:00:05.000000001+08:00",
+      "last_fill_time": "2026-12-01T10:00:05.000000001+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "O-20261201-030005-001-000-15",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1796094000000000000,
+      "signal_time": "2026-12-01T11:00:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796094005000000001,
+      "send_marker_time": "2026-12-01T11:00:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "6197.8",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "6197.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796094004700000000,
+        "reference_read_ns": 1796094005000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "6197.8",
+      "first_fill_time": "2026-12-01T11:00:05.000000001+08:00",
+      "last_fill_time": "2026-12-01T11:00:05.000000001+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "O-20261201-053005-001-000-16",
+      "instrument": "IM2612.CFFEX",
+      "side": "SELL",
+      "quantity": "1",
+      "signal_ns": 1796103000000000000,
+      "signal_time": "2026-12-01T13:30:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796103005000000001,
+      "send_marker_time": "2026-12-01T13:30:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "6148.2",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "6148.2",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796103004700000000,
+        "reference_read_ns": 1796103005000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "6148.2",
+      "first_fill_time": "2026-12-01T13:30:05.000000001+08:00",
+      "last_fill_time": "2026-12-01T13:30:05.000000001+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "O-20261201-055805-001-000-17",
+      "instrument": "MO2612-C-6600.CFFEX",
+      "side": "SELL",
+      "quantity": "3",
+      "signal_ns": 1796104680000000000,
+      "signal_time": "2026-12-01T13:58:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796104685000000001,
+      "send_marker_time": "2026-12-01T13:58:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "51.8",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "51.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796104684200000000,
+        "reference_read_ns": 1796104685000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "3",
+      "fill_vwap": "51.8",
+      "first_fill_time": "2026-12-01T13:58:05.000000001+08:00",
+      "last_fill_time": "2026-12-01T13:58:05.000000001+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "O-20261201-055805-001-000-18",
+      "instrument": "MO2612-C-6400.CFFEX",
+      "side": "SELL",
+      "quantity": "5",
+      "signal_ns": 1796104680000000000,
+      "signal_time": "2026-12-01T13:58:00.000000000+08:00",
+      "action": "REBALANCE",
+      "send_marker_ns": 1796104685000000001,
+      "send_marker_time": "2026-12-01T13:58:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "96.6",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "96.6",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796104684700000000,
+        "reference_read_ns": 1796104685000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "5",
+      "fill_vwap": "96.6",
+      "first_fill_time": "2026-12-01T13:58:05.000000001+08:00",
+      "last_fill_time": "2026-12-01T13:58:05.000000001+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "O-20261201-055805-001-000-19",
+      "instrument": "IM2612.CFFEX",
+      "side": "BUY",
+      "quantity": "1",
+      "signal_ns": 1796104685000000001,
+      "signal_time": "2026-12-01T13:58:05.000000001+08:00",
+      "action": "OPTION_FILL_HEDGE",
+      "send_marker_ns": 1796104685000000001,
+      "send_marker_time": "2026-12-01T13:58:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "6165.6",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "6165.6",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796104684700000000,
+        "reference_read_ns": 1796104685000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "1",
+      "fill_vwap": "6165.6",
+      "first_fill_time": "2026-12-01T13:58:05.000000001+08:00",
+      "last_fill_time": "2026-12-01T13:58:05.000000001+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "O-20261201-065005-001-000-20",
+      "instrument": "MO2612-C-6600.CFFEX",
+      "side": "BUY",
+      "quantity": "9",
+      "signal_ns": 1796107800000000000,
+      "signal_time": "2026-12-01T14:50:00.000000000+08:00",
+      "action": "FINAL_FLAT",
+      "send_marker_ns": 1796107805000000001,
+      "send_marker_time": "2026-12-01T14:50:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "51.2",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "51.2",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796107804700000000,
+        "reference_read_ns": 1796107805000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 2,
+      "filled_quantity": "9",
+      "fill_vwap": "51.2",
+      "first_fill_time": "2026-12-01T14:50:05.000000001+08:00",
+      "last_fill_time": "2026-12-01T14:50:05.200000000+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "O-20261201-065005-001-000-21",
+      "instrument": "MO2612-C-6200.CFFEX",
+      "side": "BUY",
+      "quantity": "10",
+      "signal_ns": 1796107800000000000,
+      "signal_time": "2026-12-01T14:50:00.000000000+08:00",
+      "action": "FINAL_FLAT",
+      "send_marker_ns": 1796107805000000001,
+      "send_marker_time": "2026-12-01T14:50:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "170.8",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "170.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796107804700000000,
+        "reference_read_ns": 1796107805000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 3,
+      "filled_quantity": "10",
+      "fill_vwap": "170.8",
+      "first_fill_time": "2026-12-01T14:50:05.000000001+08:00",
+      "last_fill_time": "2026-12-01T14:50:06.200000000+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "O-20261201-065005-001-000-22",
+      "instrument": "MO2612-C-6400.CFFEX",
+      "side": "BUY",
+      "quantity": "7",
+      "signal_ns": 1796107800000000000,
+      "signal_time": "2026-12-01T14:50:00.000000000+08:00",
+      "action": "FINAL_FLAT",
+      "send_marker_ns": 1796107805000000001,
+      "send_marker_time": "2026-12-01T14:50:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "95.8",
+      "status": "FILLED",
+      "pricing": {
+        "source": "ask",
+        "reference_price": "95.8",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796107804700000000,
+        "reference_read_ns": 1796107805000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 1,
+      "filled_quantity": "7",
+      "fill_vwap": "95.8",
+      "first_fill_time": "2026-12-01T14:50:05.000000001+08:00",
+      "last_fill_time": "2026-12-01T14:50:05.000000001+08:00"
+    },
+    {
+      "day": "20261201",
+      "order_id": "O-20261201-065005-001-000-23",
+      "instrument": "IM2612.CFFEX",
+      "side": "SELL",
+      "quantity": "4",
+      "signal_ns": 1796107800000000000,
+      "signal_time": "2026-12-01T14:50:00.000000000+08:00",
+      "action": "FINAL_FLAT",
+      "send_marker_ns": 1796107805000000001,
+      "send_marker_time": "2026-12-01T14:50:05.000000001+08:00",
+      "attempt": 1,
+      "limit_price": "6170.0",
+      "status": "FILLED",
+      "pricing": {
+        "source": "bid",
+        "reference_price": "6170",
+        "offset_ticks": 0,
+        "tick_size": "0.2",
+        "reference_ts_ns": 1796107804700000000,
+        "reference_read_ns": 1796107805000000001
+      },
+      "source": {
+        "orders": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/orders.csv",
+        "send_event": "demos/08_option_vega/results/tick_backtest/MO/20261120-20261201/b0d6928f-5d58-4aab-931e-9866b75ecc0b/algorithm_events.jsonl"
+      },
+      "fill_records": 3,
+      "filled_quantity": "4",
+      "fill_vwap": "6170.0",
+      "first_fill_time": "2026-12-01T14:50:05.000000001+08:00",
+      "last_fill_time": "2026-12-01T14:50:05.700000000+08:00"
+    }
+  ],
+  "same_signal_order_candidates": [
+    {
+      "day": "20261130",
+      "instrument": "IM2612.CFFEX",
+      "signal_time": "2026-11-30T10:00:00.000000000+08:00",
+      "live_order": "CTP-9999-097563-20261130-17",
+      "bt_order": "O-20261130-020005-001-000-8",
+      "live_quantity": "1",
+      "bt_quantity": "1",
+      "live_send_marker": "2026-11-30T10:00:20.739579852+08:00",
+      "bt_send_marker": "2026-11-30T10:00:05.000000001+08:00",
+      "live_minus_bt_send_seconds": "15.739579851",
+      "live_fill_vwap": "6074.6",
+      "bt_fill_vwap": "6075.4",
+      "equivalence": "Timing candidates only; different input prices, option holdings and run states."
+    },
+    {
+      "day": "20261201",
+      "instrument": "IM2612.CFFEX",
+      "signal_time": "2026-12-01T10:00:00.000000000+08:00",
+      "live_order": "CTP-9999-097563-20261201-25",
+      "bt_order": "O-20261201-020005-001-000-14",
+      "live_quantity": "1",
+      "bt_quantity": "1",
+      "live_send_marker": "2026-12-01T10:00:21.342646663+08:00",
+      "bt_send_marker": "2026-12-01T10:00:05.000000001+08:00",
+      "live_minus_bt_send_seconds": "16.342646662",
+      "live_fill_vwap": "6174.8",
+      "bt_fill_vwap": "6165.0",
+      "equivalence": "Timing candidates only; different input prices, option holdings and run states."
+    },
+    {
+      "day": "20261201",
+      "instrument": "IM2612.CFFEX",
+      "signal_time": "2026-12-01T11:00:00.000000000+08:00",
+      "live_order": "CTP-9999-097563-20261201-26",
+      "bt_order": "O-20261201-030005-001-000-15",
+      "live_quantity": "1",
+      "bt_quantity": "1",
+      "live_send_marker": "2026-12-01T11:00:21.545058996+08:00",
+      "bt_send_marker": "2026-12-01T11:00:05.000000001+08:00",
+      "live_minus_bt_send_seconds": "16.545058995",
+      "live_fill_vwap": "6195.8",
+      "bt_fill_vwap": "6197.8",
+      "equivalence": "Timing candidates only; different input prices, option holdings and run states."
+    },
+    {
+      "day": "20261201",
+      "instrument": "IM2612.CFFEX",
+      "signal_time": "2026-12-01T13:30:00.000000000+08:00",
+      "live_order": "CTP-9999-097563-20261201-27",
+      "bt_order": "O-20261201-053005-001-000-16",
+      "live_quantity": "1",
+      "bt_quantity": "1",
+      "live_send_marker": "2026-12-01T13:30:21.792597824+08:00",
+      "bt_send_marker": "2026-12-01T13:30:05.000000001+08:00",
+      "live_minus_bt_send_seconds": "16.792597823",
+      "live_fill_vwap": "6144.6",
+      "bt_fill_vwap": "6148.2",
+      "equivalence": "Timing candidates only; different input prices, option holdings and run states."
+    }
+  ],
+  "historical_session_parameters": {
+    "20261125": [
+      {
+        "run_id": "1795570889131333393",
+        "status": "completed",
+        "failure": null,
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "13:58",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      },
+      {
+        "run_id": "1795582202460179475",
+        "status": "disconnected",
+        "failure": "CTP连接中断；仅保留最后有效恢复账本",
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "13:58",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      },
+      {
+        "run_id": "1795586378097651281",
+        "status": "disconnected",
+        "failure": "CTP连接中断；仅保留最后有效恢复账本",
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "13:58",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      }
+    ],
+    "20261126": [
+      {
+        "run_id": "1795671344825247638",
+        "status": "completed",
+        "failure": null,
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "13:58",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      }
+    ],
+    "20261127": [
+      {
+        "run_id": "1795742827993525117",
+        "status": "completed",
+        "failure": null,
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "13:58",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      },
+      {
+        "run_id": "1795755003080659241",
+        "status": "failed",
+        "failure": "共享执行预算缺少当前有效参考价: strategy_id=option-vega-z01 target_key=IM2612.CFFEX instrument=IM2612.CFFEX reason=missing now_ns=1795759101349204804 reference_ns=None age_seconds=None max_age_seconds=120.0",
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "13:58",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      },
+      {
+        "run_id": "1795759283326743290",
+        "status": "completed",
+        "failure": null,
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "13:58",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      },
+      {
+        "run_id": "1795759759299485943",
+        "status": "disconnected",
+        "failure": "CTP连接中断；仅保留最后有效恢复账本",
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "14:30",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      },
+      {
+        "run_id": "1795759783808599655",
+        "status": "failed",
+        "failure": "策略尚未完成准备及授权",
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "14:30",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      },
+      {
+        "run_id": "1795759804535961331",
+        "status": "completed",
+        "failure": null,
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "14:12",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      },
+      {
+        "run_id": "1795760177855897917",
+        "status": "failed",
+        "failure": "共享执行预算缺少当前有效参考价: strategy_id=option-vega-z01 target_key=IM2612.CFFEX instrument=IM2612.CFFEX reason=missing now_ns=1795761021541185374 reference_ns=None age_seconds=None max_age_seconds=120.0",
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "14:30",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      }
+    ],
+    "20261130": [
+      {
+        "run_id": "1796002187165755377",
+        "status": "completed",
+        "failure": null,
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "14:30",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      },
+      {
+        "run_id": "1796014205400438874",
+        "status": "completed",
+        "failure": null,
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "14:30",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      }
+    ],
+    "20261201": [
+      {
+        "run_id": "1796088529463729393",
+        "status": "disconnected",
+        "failure": "CTP连接中断；仅保留最后有效恢复账本",
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "14:30",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      },
+      {
+        "run_id": "1796092333511455717",
+        "status": "completed",
+        "failure": null,
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "14:30",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      },
+      {
+        "run_id": "1796100605417000300",
+        "status": "completed",
+        "failure": null,
+        "strategy_parameters": {
+          "nav": "40000000",
+          "vega_budget": 1.25,
+          "delta_targets": [
+            0.2,
+            0.25,
+            0.3,
+            0.35
+          ],
+          "option_slot": "14:30",
+          "hedge_slots": [
+            "10:00",
+            "11:00",
+            "13:30",
+            "14:00",
+            "14:55"
+          ],
+          "flatten_slot": "14:50",
+          "min_remaining_days": 5,
+          "close_remaining_days": 2,
+          "rate": 0.02,
+          "min_time_value": 5.0,
+          "max_market_age_seconds": 300,
+          "max_iv_age_seconds": 300,
+          "max_option_lots": 0,
+          "max_future_lots": 0,
+          "max_total_option_lots": 0,
+          "entry_quote_policy": "latest",
+          "index_signal_minutes": 1
+        }
+      }
+    ]
+  },
+  "checks": {
+    "live_events_deduplicated": true,
+    "live_fills_reconcile_to_daily_position_snapshots": true,
+    "bt_order_fills_reconciled": true,
+    "bt_final_net_positions_zero": true
+  },
+  "backtest_audit_counts": {
+    "SEND": 23,
+    "ACCEPTED": 23,
+    "TASK_STATE": 51,
+    "FILLED": 23,
+    "PARTIALLY_FILLED": 5
+  },
+  "findings_zh": [
+    "本次回测与z01 Live的策略输入、运行区间、历史会话及收尾方式不一致，不能据此验收撮合一致性。",
+    "本次回测Tick文件清单未登记11月26日Live成交的MO2612-C-5700/5800/5900/6000，以及11月30日、12月1日成交的MO2612-C-6500。文件存在也不保证时段内报价有效。",
+    "回测11月26日09:49:52.900卖出MO2612-C-6200八手，任务信号来自11月25日13:58；应从11月26日开始以避免无Tick日期的旧目标带入。",
+    "11月25日最后一份z01归属持仓报告为空，且当日无成交记录；据本包报告，11月26日可作为共同空仓基准。",
+    "11月27日z01仅有IM买入一手成交；14:30策略快照仍显示选出6300二手、6400二手、6500三手、6700三手的新增空头目标，但没有对应期权委托，末次会话因IM缺有效参考价失败。",
+    "11月30日IM的第2、3次重报定价来源是previous_order；当前回测代码使用最新对手价重报。相同等待与次数配置不能证明历史算法版本一致。",
+    "回测23笔委托全部首次成交，成交回报28条（含分笔）；未触发撤单、追价或冷却。",
+    "Live成交时间为本机回报时间，ctp_trade_date和ctp_trade_time列为空；actual_send_ts_ns是逻辑提交标记，不等同于已证实的CTP网络发送时刻。",
+    "12月1日回测14:50强制清仓；Live报告继续保留33手期权空头和7手IM多头，该清仓差异应单列。"
+  ],
+  "required_alignment": {
+    "tick_yaml": {
+      "option_bar_minutes": 1,
+      "index_value_field": "close",
+      "frame_wait_seconds": 20,
+      "start_day": "2026-11-26"
+    },
+    "dedicated_tick_strategy_json": {
+      "index_signal_minutes": 1
+    },
+    "entry_slot_by_historical_day": {
+      "2026-11-26": "13:58",
+      "2026-11-27": "Multiple sessions; last observed entry audit at 14:30, with no option orders",
+      "2026-11-30": "14:30",
+      "2026-12-01": "14:30"
+    },
+    "unchanged": [
+      "Original Bar strategy JSON and startup",
+      "z01 live config and checkpoints",
+      "10 config and checkpoints",
+      "Algorithm timing parameters currently configured"
+    ],
+    "prerequisites": [
+      "MO option M1 prepared partitions",
+      "Missing historical Tick contracts",
+      "Historical execution policy/version and operational interruptions must be separated from matching errors"
+    ],
+    "index_file": "Existing index-blend.csv also contains close; preserve the declared dataset ID and switch only index_value_field."
+  }
+}

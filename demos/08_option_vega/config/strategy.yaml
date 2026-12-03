@@ -139,6 +139,66 @@ experiment_setups:
       no_tearsheet: true
       require_fills: true
   
+    # 与服务器z01 Live的当前参数对齐；不复用M5策略JSON，不改原Bar/Tick启动项。
+    # 比较重点为11月27日、11月30日、12月1日；期初持仓和历史中断尚须单独接续。
+    m1_live_compare_tick:
+      description: "MO与IM均M1信号、原始指数close，14:30选约，Tick算法执行"
+      strategy_config: demos/08_option_vega/config/vega_tick_live_compare.json
+      data_mode: prepared
+      # 此目录须具有option:MO:1-MINUTE及future:IM:1-MINUTE，只有M5时需另行准备M1快照。
+      prepared_root: /workspace/data/temp_bomber1/dx1/data/prepared
+      prepared_verify: metadata
+      opt_basic: /workspace/data/temp_bomber1/ctp/role/opt_basic.feather
+      fut_basic: /workspace/data/temp_bomber1/ctp/role/fut_basic.feather
+      calendar_id: china.cffex
+      option_product: MO
+      future_product: IM
+      index_code: "000852"
+      option_bar_minutes: 1
+      bar_timestamp: end
+      options_bar_timestamp: end
+      option_ohlc_policy: expand_range
+      bar_parser: prepared
+      replay_batch_mode: event
+      profile_engine_run: false
+
+      # 保留原文件声明的数据集身份，仅消费其中的原始close，不以MA均值选约。
+      index_feature_file: demos/feature/index-research-20261120-20261201-historical-v1/index-blend.csv
+      index_feature_config: demos/feature/index-research-20261120-20261201-historical-v1/index-blend.csv.dataset.json
+      index_dataset: research.index.ma20_ma60.minute
+      index_schema_version: 1
+      index_value_field: close
+      start_day: "2026-11-27"
+      end_day: "2026-12-01"
+      frame_wait_seconds: 20
+      starting_balance: "40000000"
+
+      market_source: file
+      execution_model: tick
+      # 需补齐历史Live选约、持仓合约的Tick；文件存在仍须检查有效报价覆盖。
+      tick_sources:
+        - /workspace/data/temp_bomber1/ctp/tick/fut
+        - /workspace/data/temp_bomber1/ctp/tick/opt
+      tick_availability: event
+      execution_timing: native
+      tick_max_age_seconds: 10
+      algo_wait_seconds: 10
+      algo_max_attempts: 3
+      algo_cooldown_seconds: 180
+      algo_initial_offset_ticks: 0
+      algo_retry_step_ticks: 1
+      tick_order_latency_ms: 0
+      tick_cancel_latency_ms: 0
+
+      option_settlements: /workspace/data/temp_bomber1/dx1/data/daily/opt
+      future_settlements: /workspace/data/temp_bomber1/dx1/data/daily/fut
+      settlement_available_time: "16:00"
+      future_settlement_fee_per_contract: "0"
+      log_level: WARNING
+      report_dir: demos/08_option_vega/results/live_compare_tick
+      no_tearsheet: true
+      require_fills: true
+
     live_recording:
       description: "DolphinDB实时分钟行情与DFS指数，只记录策略目标"
       strategy_config: demos/08_option_vega/config/vega_live.json
